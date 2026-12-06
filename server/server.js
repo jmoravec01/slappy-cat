@@ -97,35 +97,40 @@ db.exec(`
   );
 `);
 
-if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'banned')) {
-  db.exec('ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0');
-}
-if (!db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'salmon')) {
-  db.exec('ALTER TABLE scores ADD COLUMN salmon INTEGER NOT NULL DEFAULT 0');
-}
-const ITEMS = new Map(MAPS.map((m) => [m.id, { total: m.items.length, salmon: m.items.filter((i) => i.kind === 'salmon').length }]));
-const SALMON_TOTAL = [...ITEMS.values()].reduce((a, b) => a + b.salmon, 0);
 // Names that look alike share a key, so nobody can register a lookalike of another player:
 // case, accents and the usual digit/letter swaps are folded (Tomáš = tomas = T0MAS, Il1 = lll).
 export const nameKey = (n) => n.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[1i|]/g, 'l').replace(/0/g, 'o');
-if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'name_key')) {
-  db.exec('ALTER TABLE users ADD COLUMN name_key TEXT');
-  const set = db.prepare('UPDATE users SET name_key = ? WHERE id = ?'), seen = new Set();
-  for (const u of db.prepare('SELECT id, name FROM users ORDER BY id').all()) {
-    const k = nameKey(u.name); // an older lookalike keeps its login under name#id
-    set.run(seen.has(k) ? `${k}#${u.id}` : k, u.id); seen.add(k);
+const hasColumn = (table, col) => db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === col);
+// schema migrations run as one transaction: a failing ALTER rolls the whole upgrade back
+db.exec('BEGIN');
+try {
+  if (!hasColumn('users', 'banned')) db.exec('ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0');
+  if (!hasColumn('scores', 'salmon')) db.exec('ALTER TABLE scores ADD COLUMN salmon INTEGER NOT NULL DEFAULT 0');
+  if (!hasColumn('users', 'name_key')) {
+    db.exec('ALTER TABLE users ADD COLUMN name_key TEXT');
+    const set = db.prepare('UPDATE users SET name_key = ? WHERE id = ?'), seen = new Set();
+    for (const u of db.prepare('SELECT id, name FROM users ORDER BY id').all()) {
+      const k = nameKey(u.name); // an older lookalike keeps its login under name#id
+      set.run(seen.has(k) ? `${k}#${u.id}` : k, u.id); seen.add(k);
+    }
   }
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_name_key ON users (name_key)');
+  if (!hasColumn('users', 'goldfish')) db.exec('ALTER TABLE users ADD COLUMN goldfish INTEGER NOT NULL DEFAULT 0');
+  // market wallet: every salmon from a verified finished run is earned once; skins are paid from it
+  if (!hasColumn('users', 'salmon_earned')) {
+    db.exec(`ALTER TABLE users ADD COLUMN salmon_earned INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN salmon_spent INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE users ADD COLUMN skin_cat TEXT;
+      ALTER TABLE users ADD COLUMN skin_mouse TEXT;
+      UPDATE users SET salmon_earned = (SELECT COALESCE(SUM(salmon), 0) FROM scores WHERE user_id = users.id);`);
+  }
+  db.exec('COMMIT');
+} catch (e) {
+  db.exec('ROLLBACK');
+  throw e;
 }
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_name_key ON users (name_key)');
-if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'goldfish')) db.exec('ALTER TABLE users ADD COLUMN goldfish INTEGER NOT NULL DEFAULT 0');
-// market wallet: every salmon from a verified finished run is earned once; skins are paid from it
-if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'salmon_earned')) {
-  db.exec(`ALTER TABLE users ADD COLUMN salmon_earned INTEGER NOT NULL DEFAULT 0;
-    ALTER TABLE users ADD COLUMN salmon_spent INTEGER NOT NULL DEFAULT 0;
-    ALTER TABLE users ADD COLUMN skin_cat TEXT;
-    ALTER TABLE users ADD COLUMN skin_mouse TEXT;
-    UPDATE users SET salmon_earned = (SELECT COALESCE(SUM(salmon), 0) FROM scores WHERE user_id = users.id);`);
-}
+const ITEMS = new Map(MAPS.map((m) => [m.id, { total: m.items.length, salmon: m.items.filter((i) => i.kind === 'salmon').length }]));
+const SALMON_TOTAL = [...ITEMS.values()].reduce((a, b) => a + b.salmon, 0);
 
 const metaGet = (k) => db.prepare('SELECT v FROM meta WHERE k = ?').get(k)?.v;
 const metaSet = (k, v) => db.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').run(k, v);
@@ -304,7 +309,7 @@ const buckets = new Map();
 function limited(key, max, windowMs) {
   const now = Date.now();
   let b = buckets.get(key);
-  if (!b && buckets.size >= 50_000) return true; // flood of new keys: fail closed instead of growing without bound
+  if (!b && buckets.size >= 50_000) buckets.delete(buckets.keys().next().value); // full: evict the oldest bucket, don't fail closed
   if (!b || b.reset <= now) { b = { n: 0, reset: now + windowMs }; buckets.set(key, b); }
   b.n++;
   return b.n > max;
@@ -329,6 +334,10 @@ async function readJson(req, limit = 200_000) {
     chunks.push(c);
   }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { throw new HttpError(400, 'bad_json'); }
+}
+
+function setWorn(item, userId) {
+  return (item.kind === 'cat' ? q.setCat : q.setMouse).run(item.id, userId);
 }
 
 function shopOf(userId) {
@@ -441,7 +450,7 @@ const api = {
     // the balance check and the debit are one statement, so two quick clicks cannot overspend
     if (!q.spend.run(item.price, u.id, item.price).changes) throw new HttpError(402, 'not_enough');
     q.addOwned.run(u.id, item.id, Date.now());
-    (item.kind === 'cat' ? q.setCat : q.setMouse).run(item.id, u.id); // put it on straight away
+    setWorn(item, u.id); // put it on straight away
     return shopOf(u.id);
   },
 
@@ -451,7 +460,7 @@ const api = {
     const item = SKIN_BY_ID.get(String(body.item));
     if (!item) throw new HttpError(404, 'no_item');
     if (item.price !== 0 && !q.owns.get(u.id, item.id)) throw new HttpError(403, 'not_owned');
-    (item.kind === 'cat' ? q.setCat : q.setMouse).run(item.id, u.id);
+    setWorn(item, u.id);
     return shopOf(u.id);
   },
 
@@ -474,8 +483,10 @@ const api = {
     if (!pm) throw new HttpError(404, 'no_map');
     const prevMap = PREV_MAP.get(mapId);
     if (prevMap && !q.getScore.get(u.id, prevMap) && !q.getScore.get(u.id, mapId)) throw new HttpError(403, 'locked');
+    const tk = signedOk(body.ticket, 3); // checked before the replay: a forged or other-map ticket is never simulated
+    if (!tk || Number(tk[0]) !== mapId) throw new HttpError(400, 'bad_ticket');
     const prev = q.getScore.get(u.id, mapId);
-    const seed = prev && (signedOk(body.ticket, 3) || [])[2]; // repeat run: the bonus salmon hides where the ticket says
+    const seed = prev && tk[2]; // repeat run: the bonus salmon hides where the ticket says
     const r = runReplay(pm, body.inputs, seed ? bonusItem(pm, seed) : -1);
     if (!r.valid) throw new HttpError(400, 'bad_inputs');
     if (!r.finished) return { finished: false, score: 0 };
