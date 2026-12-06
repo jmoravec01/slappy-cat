@@ -281,3 +281,15 @@ test('goldfish: secret roll per open ticket, revealed mid-run only, pays 10 and 
     assert.deepEqual([board.goldfish, board.earned], [1, 13]);
   } finally { process.env.GOLDFISH_ODDS = '1e9'; process.env.RUN_TIME_RATIO = '0'; }
 });
+
+test('a run ticket issued to a logged-in player only works for that player', async () => {
+  const owner = (await register('pat-owner', 'secret12')).data.token;
+  const other = (await register('quinn-other', 'secret12')).data.token;
+  const issued = (await req('GET', '/api/ticket?map=1', null, owner)).data.ticket;
+  let r = await req('POST', '/api/runs', { mapId: 1, inputs: sol1, ticket: issued }, other);
+  assert.equal(r.data.error, 'bad_ticket', 'another player cannot submit it');
+  r = await req('POST', '/api/runs', { mapId: 1, inputs: sol1, ticket: issued }, owner);
+  assert.equal(r.data.finished, true, 'the owner can');
+  r = await req('POST', '/api/runs', { mapId: 1, inputs: sol1, ticket: issued }, owner);
+  assert.equal(r.data.error, 'ticket_used', 'and it is still single-use');
+});

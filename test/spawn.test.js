@@ -54,7 +54,7 @@ test('CORS: only listed origins may call the API from another site', async () =>
   } finally { await stop(s); rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('password guessing is capped per account, whatever the IP; junk X-Forwarded-For is ignored', async () => {
+test('password guessing is capped per name and IP: a stranger cannot lock the owner out; junk X-Forwarded-For is ignored', async () => {
   const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'slappy-spawn-'));
   const s = await start({ DATA_DIR: dir, TRUST_PROXY: '1', POW_BITS: '1' });
   try {
@@ -64,8 +64,10 @@ test('password guessing is capped per account, whatever the IP; junk X-Forwarded
     let pow = 0; // POW_BITS=1: half of all nonces work, the server just checks it
     for (; pow < 64; pow++) { const r = await post('register', { name: 'victim', password: 'right-pass-1', challenge: c.challenge, pow: String(pow) }, '198.51.100.1'); if (r.status === 200) break; }
     assert.ok(pow < 64, 'registered');
-    for (let i = 0; i < 10; i++) assert.equal((await post('login', { name: 'victim', password: 'nope-nope' }, `203.0.113.${i}`)).status, 401);
-    assert.equal((await post('login', { name: 'VICTIM', password: 'right-pass-1' }, '203.0.113.99')).status, 429, 'locked for a while');
+    const attacker = '203.0.113.1', owner = '198.51.100.1';
+    for (let i = 0; i < 10; i++) assert.equal((await post('login', { name: 'victim', password: 'nope-nope' }, attacker)).status, 401);
+    assert.equal((await post('login', { name: 'VICTIM', password: 'right-pass-1' }, attacker)).status, 429, 'locked for this name and IP');
+    assert.equal((await post('login', { name: 'victim', password: 'right-pass-1' }, owner)).status, 200, 'the owner, from another IP, still gets in');
     // junk header values fall back to the socket address, so they share one bucket
     let last;
     for (let i = 0; i < 22; i++) last = (await post('login', { name: 'x' + i, password: 'whatever1' }, 'junk-' + i)).status;

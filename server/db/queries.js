@@ -38,6 +38,7 @@ export const q = {
   wallet: db.prepare('SELECT salmon_earned - salmon_spent AS balance, salmon_earned AS earned, skin_cat, skin_mouse FROM users WHERE id = ?'),
   lastRoll: db.prepare('SELECT nonce, ticket, issued, gold_idx FROM rolls WHERE user_id = ? AND map_id = ? ORDER BY issued DESC LIMIT 1'),
   roll: db.prepare('SELECT gold_idx, issued, map_id FROM rolls WHERE nonce = ? AND user_id = ?'),
+  rollOwner: db.prepare('SELECT user_id FROM rolls WHERE nonce = ?'), // who a logged-in player's ticket was issued to
   addRoll: db.prepare('INSERT INTO rolls (user_id, map_id, nonce, ticket, issued, gold_idx) VALUES (?, ?, ?, ?, ?, ?)'),
   purgeRolls: db.prepare('DELETE FROM rolls WHERE issued <= ?'),
   paySalmon: db.prepare('INSERT OR IGNORE INTO salmon_paid (user_id, map_id, idx) VALUES (?, ?, ?)'),

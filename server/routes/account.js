@@ -41,8 +41,8 @@ export const accountRoutes = {
     if (limited('login:' + clientIp(req), 20, 600_000)) throw new HttpError(429, 'rate_limited');
     const name = String(body.name || '').trim().normalize('NFC');
     const pw = String(body.password || '');
-    const key = 'fail:' + nameKey(name), fails = buckets.get(key);
-    if (fails && fails.reset > Date.now() && fails.n >= 10) throw new HttpError(429, 'rate_limited'); // per account, any IP
+    const key = 'fail:' + nameKey(name) + '@' + clientIp(req), fails = buckets.get(key); // per name and IP: a stranger can't lock the owner out
+    if (fails && fails.reset > Date.now() && fails.n >= 10) throw new HttpError(429, 'rate_limited');
     const u = q.userByExactName.get(name) || q.userByName.get(nameKey(name));
     const ok = await checkPassword(pw, u ? u.pass : DUMMY_HASH);
     if (!u || !ok) { limited(key, 10, 900_000); throw new HttpError(401, 'bad_login'); }

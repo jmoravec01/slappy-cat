@@ -45,6 +45,9 @@ export const runRoutes = {
     if (prevMap && !q.getScore.get(u.id, prevMap) && !q.getScore.get(u.id, mapId)) throw new HttpError(403, 'locked');
     const tk = signedOk(body.ticket, 3); // checked before the replay: a forged or other-map ticket is never simulated
     if (!tk || Number(tk[0]) !== mapId) throw new HttpError(400, 'bad_ticket');
+    // a ticket issued to a logged-in player works only for that player (guest tickets are open to anyone anyway)
+    const owner = q.rollOwner.get(tk[2]);
+    if (owner && owner.user_id !== u.id) throw new HttpError(400, 'bad_ticket');
     const prev = q.getScore.get(u.id, mapId);
     const seed = prev && tk[2]; // repeat run: the bonus salmon hides where the ticket says
     const r = runReplay(pm, body.inputs, seed ? bonusItem(pm, seed) : -1);
