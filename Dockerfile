@@ -1,5 +1,8 @@
-FROM alpine:3.22
-RUN apk add --no-cache nodejs && addgroup -S -g 10001 node && adduser -S -u 10001 -G node node
+# Same Node major as CI (.github/workflows/ci.yml): node 24.
+# The official image ships a `node` user (uid 1000); replace it with uid 10001 so the /data volume
+# ownership stays the same as before.
+FROM node:24-alpine
+RUN deluser node && addgroup -S -g 10001 node && adduser -S -u 10001 -G node node
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/data NODE_OPTIONS=--disable-warning=ExperimentalWarning
 WORKDIR /app
 COPY package.json ./
