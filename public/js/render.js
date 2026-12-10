@@ -629,47 +629,61 @@ function cushion(x, y) {
   for (const s of [-1, 1]) star(0, x + s * 78, y - 2, 6, 0, '#ffd23f');
 }
 
+// the bottom panel is the room's own wall and skirting board; text sits on cream plaques so it stays readable on every theme
+function room(th) {
+  const wall = th.night ? shade(th.far, 0.35) : mix(th.far, '#fffaf0', 0.6), band = th.night ? shade(th.far, 0.45) : mix(th.far, '#fffaf0', 0.48);
+  box(0, VIEW_H, W, H - VIEW_H, wall);
+  for (let x = 0; x < W; x += 48) box(x, VIEW_H + 8, 24, H - VIEW_H - 8, band);       // wallpaper stripes
+  box(0, H - 16, W, 16, th.top); box(0, H - 16, W, 4, light(th.top, 0.3));   // skirting board + floor edge
+  box(0, VIEW_H, W, 6, INK); box(0, VIEW_H + 6, W, 2, shade(wall, 0.12));
+}
+function plaque(x, y, w, h) {
+  box(x + 6, y + 6, w, h, 'rgba(29,26,43,0.25)');
+  rect(0, x, y, w, h, 0, '#fffaf0', INK);
+  box(x + 3, y + h - 8, w - 6, 3, '#ece8f4');
+}
+let lastScore = 0, scoreAt = -1e4;
 function hudPanel(v, now) {
-  const L = v.lang;
-  // desk strip: cream panel with a pixel edge and ruled lines
-  box(0, VIEW_H, W, H - VIEW_H, '#fffaf0');
-  for (let y = VIEW_H + 30; y < H; y += 24) box(0, y, W, 2, '#ece8f4');
-  box(60, VIEW_H, 2, H - VIEW_H, '#f3b8b0');
-  box(0, VIEW_H, W, 6, INK);
-  box(0, VIEW_H + 6, W, 2, '#d8d4e6');
-
+  const L = v.lang, th = THEMES[v.map ? v.map.theme : 'kitchen'];
+  room(th);
+  if (v.map) plaque(14, VIEW_H + 20, 286, 150);
+  if (v.sim) plaque(664, VIEW_H + 20, 282, 150);
+  // a rug under the cat
+  oval(W / 2, VIEW_H + 150, 120, 20, shade(th.far, 0.25)); oval(W / 2, VIEW_H + 148, 112, 16, mix(th.box, '#ffffff', 0.15)); oval(W / 2, VIEW_H + 148, 92, 11, mix(th.box, '#ffffff', 0.4));
   if (v.leap) cushion(W / 2, VIEW_H + 150);
   else drawButt(0, W / 2, VIEW_H + 110, v.butt, now, L);
   // controls hints next to the cheeks
   const touch = v.touch;
   keycap(W / 2 - 158, VIEW_H + 116, touch ? (L === 'cs' ? '← ťuk' : '← tap') : 'A / ←');
-  text(0, L === 'cs' ? 'SKOK ↑' : 'JUMP ↑', W / 2 - 158, VIEW_H + 158, 20, '#2a7de1');
+  text(0, L === 'cs' ? 'SKOK ↑' : 'JUMP ↑', W / 2 - 158, VIEW_H + 154, 20, '#2a7de1', 'center', '#fff');
   keycap(W / 2 + 158, VIEW_H + 116, touch ? (L === 'cs' ? 'drž →' : 'hold →') : 'D / →');
-  text(0, L === 'cs' ? 'DRŽ = PODLEZ ↓' : 'HOLD = DUCK ↓', W / 2 + 158, VIEW_H + 158, 18, '#e2574c');
+  text(0, L === 'cs' ? 'DRŽ = PODLEZ ↓' : 'HOLD = DUCK ↓', W / 2 + 158, VIEW_H + 154, 18, '#e2574c', 'center', '#fff');
 
   // left: map + progress
   if (v.map) {
-    text(0, `${v.map.id}. ${v.map.name[L]}`, 80, VIEW_H + 40, 24, INK, 'left');
+    text(0, `${v.map.id}. ${v.map.name[L]}`, 30, VIEW_H + 46, 22, INK, 'left');
     const p = Math.max(0, Math.min(1, (v.sim ? v.sim.x : 0) / v.map.length));
-    rect(0, 80, VIEW_H + 64, 200, 20, 0, '#fff', INK);
-    if (p > 0) { box(84, VIEW_H + 68, 192 * p, 12, '#7bc142'); box(84, VIEW_H + 68, 192 * p, 4, '#a8e07a'); }
-    if (v.bestProgress) box(83 + 194 * v.bestProgress, VIEW_H + 60, 4, 28, '#e2574c');
-    text(0, `${Math.floor(p * 100)} %`, 292, VIEW_H + 74, 20, INK, 'left');
-    if (v.watchName) text(0, (L === 'cs' ? 'Záznam: ' : 'Replay: ') + v.watchName, 80, VIEW_H + 110, 20, '#3d5a8c', 'left');
-    else text(0, (L === 'cs' ? 'Pokus #' : 'Attempt #') + (v.attempt || 1), 80, VIEW_H + 110, 20, '#6b6680', 'left');
-    if (v.ghostOn) { drawMouse(0, 86, VIEW_H + 168, { ghost: true, alpha: 0.6, t: 0 }); text(0, (L === 'cs' ? 'duch = tvůj rekord' : 'ghost = your best'), 128, VIEW_H + 156, 16, '#3d5a8c', 'left'); }
+    rect(0, 30, VIEW_H + 70, 190, 20, 0, '#fff', INK);
+    if (p > 0) { box(34, VIEW_H + 74, 182 * p, 12, '#7bc142'); box(34, VIEW_H + 74, 182 * p, 4, '#a8e07a'); }
+    if (v.bestProgress) box(33 + 184 * v.bestProgress, VIEW_H + 66, 4, 28, '#e2574c');
+    text(0, `${Math.floor(p * 100)} %`, 230, VIEW_H + 80, 20, INK, 'left');
+    if (v.watchName) text(0, (L === 'cs' ? 'Záznam: ' : 'Replay: ') + v.watchName, 30, VIEW_H + 116, 18, '#3d5a8c', 'left');
+    else text(0, (L === 'cs' ? 'Pokus #' : 'Attempt #') + (v.attempt || 1), 30, VIEW_H + 116, 20, '#6b6680', 'left');
+    if (v.ghostOn) { drawMouse(0, 36, VIEW_H + 170, { ghost: true, alpha: 0.6, t: 0 }); text(0, (L === 'cs' ? 'duch = tvůj rekord' : 'ghost = your best'), 78, VIEW_H + 150, 16, '#3d5a8c', 'left'); }
   }
   // right: score
   if (v.sim) {
     const sc = v.score || 0;
-    text(0, String(sc), W - 80, VIEW_H + 42, 40, INK, 'right');
-    drawCheese(0, W - 250, VIEW_H + 90, false, 1, 0, 0.9);
-    text(0, `× ${v.sim.cheese}`, W - 228, VIEW_H + 92, 20, INK, 'left');
-    if (v.sim.gold) { drawCheese(0, W - 160, VIEW_H + 90, true, 2, 0, 0.9); text(0, `× ${v.sim.gold}`, W - 138, VIEW_H + 92, 20, INK, 'left'); }
-    drawSalmon(0, W - 248, VIEW_H + 126, 3, 0, 0.75);
-    text(0, `× ${v.sim.salmon}/${C.SALMON_PER_MAP}`, W - 226, VIEW_H + 126, 20, v.sim.salmon === C.SALMON_PER_MAP ? '#e2574c' : INK, 'left');
-    text(0, (L === 'cs' ? 'těsně: ' : 'close: ') + v.sim.close, W - 130, VIEW_H + 126, 16, '#6b6680', 'left');
-    if (v.best) text(0, (L === 'cs' ? 'rekord: ' : 'best: ') + v.best, W - 80, VIEW_H + 156, 16, '#6b6680', 'right');
+    if (sc !== lastScore) { if (sc > lastScore) scoreAt = now; lastScore = sc; }
+    const pop = Math.max(0, 1 - (now - scoreAt) / 260), big = 40 + Math.round(pop * 12);
+    text(0, String(sc), W - 40, VIEW_H + 56, big, pop > 0 ? '#c99a00' : INK, 'right');
+    drawCheese(0, W - 262, VIEW_H + 100, false, 1, 0, 0.9);
+    text(0, `× ${v.sim.cheese}`, W - 240, VIEW_H + 102, 20, INK, 'left');
+    if (v.sim.gold) { drawCheese(0, W - 170, VIEW_H + 100, true, 2, 0, 0.9); text(0, `× ${v.sim.gold}`, W - 148, VIEW_H + 102, 20, INK, 'left'); }
+    drawSalmon(0, W - 260, VIEW_H + 134, 3, 0, 0.75);
+    text(0, `× ${v.sim.salmon}/${C.SALMON_PER_MAP}`, W - 238, VIEW_H + 136, 20, v.sim.salmon === C.SALMON_PER_MAP ? '#e2574c' : INK, 'left');
+    text(0, (L === 'cs' ? 'těsně: ' : 'close: ') + v.sim.close, W - 140, VIEW_H + 136, 16, '#6b6680', 'left');
+    if (v.best) text(0, (L === 'cs' ? 'rekord: ' : 'best: ') + v.best, W - 40, VIEW_H + 158, 16, '#6b6680', 'right');
   }
 }
 
@@ -742,8 +756,8 @@ export function render(ctx, v, now) {
   const lit = live.length > 0;
   if (v.hud) hudPanel(v, now);
   else { // menus: plain paper strip with the butt for decoration
-    box(0, VIEW_H, W, H - VIEW_H, '#fffaf0');
-    box(0, VIEW_H, W, 6, INK);
+    room(th);
+    oval(W / 2, VIEW_H + 150, 120, 20, shade(th.far, 0.25)); oval(W / 2, VIEW_H + 148, 112, 16, mix(th.box, '#ffffff', 0.15)); oval(W / 2, VIEW_H + 148, 92, 11, mix(th.box, '#ffffff', 0.4));
     drawButt(0, W / 2, VIEW_H + 110, v.butt, now, v.lang);
   }
   // what the cat says, next to its head in the bottom panel
