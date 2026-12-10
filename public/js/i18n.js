@@ -44,7 +44,7 @@ export const STR = {
       '📦 Na <b>bedny</b> můžeš skočit <b>shora</b> a běžet po nich. Náraz do bedny <b>ze strany</b> (nebo zespodu) = konec hry.',
       '🪩 Pozor na <b>kuličky alobalu</b>: vykutálí se proti myši, vyskočí z bedny nebo spadnou shora (stín ukáže kam). Přeskoč je.',
       '💥 Jakmile se myš dotkne čehokoli jiného (trám, trubka, bodlina, díra), hra končí.',
-      '🦘 Skok jde ve vzduchu zopakovat jen <b>jednou</b> (dvojskok). Další plácnutí počká, až myš dopadne.',
+      '🦘 Skok jde ve vzduchu zopakovat jen <b>jednou</b> (dvojskok). Další plácnutí počká, aż myš dopadne.',
       '🐟 Na každé mapě jsou <b>3 lososi</b> (+1000) na místech, kam se dostaneš jen rychlou kombinací — dvojskok z bedny, přes bodliny, do díry a ven…',
       '🛒 Lososy utratíš v <b>obchodě</b> za barvy kočky a myši. Při opakování mapy se objeví jeden <b>bonusový losos</b> (modře zářící), pokaždé jinde.',
       '🐠 Občas, asi v 1 běhu z 20, se cestou objeví <b>zlatá rybka</b>. Seber ji a dokonči běh: +10 🐟. Předem se to zjistit nedá.',
@@ -55,6 +55,10 @@ export const STR = {
     ],
     ghostOn: 'Duch rekordu', haptic: 'Vibrace', start: 'Plácni a běž!', watch: 'Přehrát záznam', err_no_replay: 'Záznam nenalezen', music: 'Hudba',
     rotate: 'Otoč telefon na šířku 📱↻',
+    statsTitle: 'Statistiky',
+    statsRuns: 'Běhů', statsBest: 'Rekord', statsDeaths: 'Úmrtí', statsCompletion: 'Dokončeno',
+    statsTotalRuns: 'Celkem běhů', statsTotalDeaths: 'Celkem úmrtí', statsTotalCompleted: 'Celkem dokončeno',
+    statsEmpty: 'Zatím žádné běhy. Zahraj první mapu!',
   },
   en: {
     tagline: "Slap the cat's butt. The cat meows. The mouse jumps. Then the cat eats it.",
@@ -112,6 +116,10 @@ export const STR = {
     ],
     ghostOn: 'Best-run ghost', haptic: 'Haptics', start: 'Slap to start!', watch: 'Watch replay', err_no_replay: 'Replay not found', music: 'Music',
     rotate: 'Turn your phone sideways 📱↻',
+    statsTitle: 'Stats',
+    statsRuns: 'Runs', statsBest: 'Best', statsDeaths: 'Deaths', statsCompletion: 'Completed',
+    statsTotalRuns: 'Total runs', statsTotalDeaths: 'Total deaths', statsTotalCompleted: 'Total completed',
+    statsEmpty: 'No runs yet. Play your first map!',
   },
 };
 

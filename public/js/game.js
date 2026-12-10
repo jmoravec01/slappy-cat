@@ -260,6 +260,23 @@ export class Game {
       for (let i = 0; i < 10; i++) this.fx({ kind: 'star', x: this.sim.x + 15, y: this.sim.by - 12, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.7) * 0.5, life: 650, r: 6, seed: i });
       const msgs = this.t(['Au!', 'Pííp!', 'Jejda!', 'Kňuk!'], ['Ouch!', 'Squeak!', 'Oops!', 'Eek!']);
       this.fx({ kind: 'text', x: this.sim.x + 15, y: this.sim.by - 60, vy: -0.03, text: msgs[this.attempt % msgs.length], color: '#e2574c', life: 800, size: 34 });
+      // store death result for stats
+      this.lastDeathResult = {
+        replay: !!this.replay,
+        score: scoreOf(this.sim),
+        cheese: this.sim.cheese,
+        gold: this.sim.gold,
+        salmon: this.sim.salmon,
+        close: this.sim.close,
+        items: this.sim.cheese + this.sim.gold + this.sim.salmon,
+        itemsTotal: this.map.items.length,
+        inputs: this.inputs.slice(),
+        attempts: this.attempt,
+        ticks: this.sim.tick,
+        cause: this.sim.cause,
+        progress: this.sim.x / this.map.length,
+        bestProgress: this.bestProgress / this.map.length,
+      };
     } else if (e.t === 'finish') {
       if (this.mode === 'demo') { this.reset(); return; }
       audio.growlStop();

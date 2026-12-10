@@ -35,7 +35,7 @@ let boardSel = 'total';
 
 const game = new Game(canvas, {
   onFinish: (map, res) => showResults(map, res),
-  onDeath: (info) => showGameOver(info),
+  onDeath: (info) => showGameOver({ ...info, res: game.lastDeathResult }),
   onBegin: () => { if (!curTicket && current) fetchTicket(current.id); }, // the map-open fetch failed (offline blip): retry per attempt
   isTouch: () => touchMode,
   onEnd: () => $('#btn-pause').classList.add('hidden'), // nothing to pause in the end scene
@@ -122,6 +122,7 @@ function show(name) {
   if (name === 'auth') renderAuth();
   if (name === 'help') startDemo();
   if (name === 'shop') openShop();
+  if (name === 'stats') renderStats();
   const first = document.querySelector(`#scr-${name} .btn.primary:not(.hidden)`) || document.querySelector(`#scr-${name} .btn`);
   if (first && !touchMode && name !== 'auth') first.focus({ preventScroll: true });
 }
@@ -151,6 +152,54 @@ function renderMaps() {
   const sum = MAPS.reduce((a, m) => a + bestOf(m.id), 0);
   $('#maps-sum').textContent = `${T('mapsDone')}: ${doneN}/${MAPS.length} · ${T('total')}: ${fmt(sum)}`;
   $('#maps-note').textContent = doneN === MAPS.length ? T('allDone') : (store.d.user ? '' : T(OFFLINE ? 'offline' : 'guest'));
+}
+
+// ---------------- stats ----------------
+function renderStats() {
+  const runs = store.getRuns();
+  if (!runs.length) {
+    $('#stats-grid').innerHTML = `<p class="note">${T('statsEmpty')}</p>`;
+    $('#stats-sum').textContent = '';
+    return;
+  }
+  // per-map stats
+  let totalRuns = 0, totalDeaths = 0, totalCompleted = 0;
+  const byMap = {};
+  for (const r of runs) {
+    if (!byMap[r.mapId]) byMap[r.mapId] = { runs: 0, deaths: 0, completed: 0, best: 0 };
+    byMap[r.mapId].runs++;
+    totalRuns++;
+    if (r.finished) {
+      byMap[r.mapId].completed++;
+      totalCompleted++;
+      if (r.score > byMap[r.mapId].best) byMap[r.mapId].best = r.score;
+    } else {
+      byMap[r.mapId].deaths++;
+      totalDeaths++;
+    }
+  }
+  // build grid grouped by world
+  let html = '';
+  let worldName = null;
+  for (const m of MAPS) {
+    if (WORLDS[m.world] && WORLDS[m.world][lang] !== worldName) {
+      worldName = WORLDS[m.world][lang];
+      html += `<h3 class="world">${WORLDS[m.world].icon || ''} ${esc(worldName)}</h3>`;
+    }
+    const s = byMap[m.id] || { runs: 0, deaths: 0, completed: 0, best: 0 };
+    const rate = s.runs ? Math.round((s.completed / s.runs) * 100) : 0;
+    html += `<div class="stat-card c${m.id % 20}">
+      <div class="stat-head"><span class="num">${m.id}.</span><span class="name">${esc(m.name[lang])}</span></div>
+      <div class="stat-body">
+        <div><span>${T('statsRuns')}</span><span>${fmt(s.runs)}</span></div>
+        <div><span>${T('statsBest')}</span><span>${s.best ? fmt(s.best) : '—'}</span></div>
+        <div><span>${T('statsDeaths')}</span><span>${fmt(s.deaths)}</span></div>
+        <div><span>${T('statsCompletion')}</span><span>${rate}%</span></div>
+      </div>
+    </div>`;
+  }
+  $('#stats-grid').innerHTML = html;
+  $('#stats-sum').textContent = `${T('statsTotalRuns')}: ${fmt(totalRuns)} · ${T('statsTotalDeaths')}: ${fmt(totalDeaths)} · ${T('statsTotalCompleted')}: ${fmt(totalCompleted)}`;
 }
 
 $('#map-grid').addEventListener('click', (e) => {
@@ -195,6 +244,8 @@ function showGameOver(info) {
     <div><span>${esc(T('attempts'))}</span><span>${info.attempt}</span></div></div>`;
   overAt = performance.now();
   rightHolders.clear();
+  // save death run for stats
+  if (info.res && !info.res.replay) store.addRun({ mapId: current.id, ...info.res });
   show('over');
 }
 function retryAfterDeath() {
@@ -208,6 +259,8 @@ async function showResults(map, res) {
   const noTicket = !curTicket;
   fetchTicket(map.id); // the next run needs a fresh one
   const improvedLocal = store.offer(map.id, res);
+  // save successful run for stats
+  if (!res.replay) store.addRun({ mapId: map.id, ...res });
   const prevBest = server.scores[map.id]?.score || 0;
   const tot = (k) => map.items.filter((i) => (i.kind || 'cheese') === k).length;
   const lines = [

@@ -192,3 +192,36 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
 }
 .icon-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; }
 .icon-btn i { display: block; width: 6px; height: 18px; background: var(--ink); }
+
+/* stats */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.stats-grid .world { grid-column: 1 / -1; margin: 8px 0 -4px; font-size: 18px; font-weight: normal; border-bottom: 3px dotted rgba(0,0,0,0.25); }
+.stat-card { border: var(--px) solid var(--ink); padding: 6px 10px; box-shadow: inset 0 calc(-1 * var(--px)) 0 rgba(29,26,43,0.18), 4px 4px 0 var(--ink); min-height: 100px; }
+.stat-card:hover { transform: translate(-2px, -2px); box-shadow: inset 0 calc(-1 * var(--px)) 0 rgba(29,26,43,0.18), 6px 6px 0 var(--ink); z-index: 1; }
+.stat-head { display: flex; gap: 6px; margin-bottom: 4px; }
+.stat-head .num { font-size: 22px; line-height: 1; }
+.stat-head .name { font-size: 16px; line-height: 1.1; flex: 1; }
+.stat-body { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 14px; }
+.stat-body div { display: contents; }
+.stat-body span:first-child { color: #555; }
+.stat-body span:last-child { text-align: right; font-weight: 600; }
+.stat-card.c0 { background-color: #ffe3b3; }
+.stat-card.c1 { background-color: #e6dcff; }
+.stat-card.c2 { background-color: #d8f5c9; }
+.stat-card.c3 { background-color: #efe6d3; }
+.stat-card.c4 { background-color: #cdd6f6; }
+.stat-card.c5 { background-color: #d3f1f4; }
+.stat-card.c6 { background-color: #f3e2c4; }
+.stat-card.c7 { background-color: #ffd9c2; }
+.stat-card.c8 { background-color: #dde9d3; }
+.stat-card.c9 { background-color: #ffeccc; }
+.stat-card.c10 { background-color: #fff3b0; }
+.stat-card.c11 { background-color: #f8d6e7; }
+.stat-card.c12 { background-color: #ffeccc; }
+.stat-card.c13 { background-color: #ffd9c2; }
+.stat-card.c14 { background-color: #fbf1c6; }
+.stat-card.c15 { background-color: #fff3b0; }
+.stat-card.c16 { background-color: #f1ece4; }
+.stat-card.c17 { background-color: #ecd9c3; }
+.stat-card.c18 { background-color: #d6f3ff; }
+.stat-card.c19 { background-color: #f8d6e7; }
