@@ -3,6 +3,8 @@ import { Game } from './game.js';
 import { W, H, SKIN, renderPreview } from './render.js';
 import { SKINS, SKIN_BY_ID, PATTERNS, DEFAULT } from '../shared/skins.js';
 import { bonusItem } from '../shared/sim.js';
+import { dailyMapId, DAILY_PAY } from '../shared/daily.js';
+const dailyMap = () => MAPS.find((m) => m.id === dailyMapId(MAPS.map((x) => x.id)));
 import * as audio from './audio.js';
 import { t as tr, STR } from './i18n.js';
 import { store, api, OFFLINE } from './api.js';
@@ -94,6 +96,8 @@ function refreshMenu() {
   $('#btn-haptic').textContent = `📳 ${T('haptic')}: ${store.d.haptic !== false ? T('on') : T('off')}`;
   $('#btn-haptic').classList.toggle('hidden', !navigator.vibrate);
   game.haptics = store.d.haptic !== false;
+  const dm = dailyMap(); $('#btn-daily').textContent = dm ? `📅 ${T('dailyMap')}: ${dm.id}. ${dm.name[lang]}` : '';
+  $('#btn-daily').classList.toggle('hidden', !dm || OFFLINE);
   $('#btn-ghost').textContent = `👻 ${T('ghostOn')}: ${store.d.ghost ? T('on') : T('off')}`;
   $('#btn-account').textContent = store.d.user ? `👤 ${store.d.user.name}` : T('login');
   $('#who').textContent = store.d.user
@@ -140,7 +144,7 @@ function renderMaps() {
     const meta = !open ? T('lockedHint') : best ? `${T('best')}: ${fmt(best)}${rank ? ` · #${rank}` : ''} · 🐟 ${fish}/3` : T('notPlayed');
     const head = WORLDS[m.world] && (i === 0 || MAPS[i - 1].world !== m.world) ? `<h3 class="world">${WORLDS[m.world].icon || ''} ${esc(WORLDS[m.world][lang])}</h3>` : '';
     return `${head}<button class="map c${i % 20}${open ? '' : ' locked'}" data-map="${m.id}" ${open ? '' : 'aria-disabled="true"'}>
-      <span class="badge">${!open ? '🔒' : done ? '✅' : '🐭'}</span>
+      <span class="badge">${!open ? '🔒' : done ? '✅' : '🐭'}${m.id === dailyMap()?.id ? '📅' : ''}</span>
       <div class="num">${m.id}.</div><div class="name">${esc(m.name[lang])}</div><div class="meta">${esc(meta)}</div></button>`;
   }).join('');
   const doneN = MAPS.filter((m) => isDone(m.id)).length;
@@ -232,7 +236,7 @@ async function showResults(map, res) {
       server.total = r.total;
       store.d.synced[map.id] = Math.max(store.d.synced[map.id] || 0, res.score); store.save();
       $('#res-status').textContent = `${T('saved')} · ${T('placed', { rank: r.rank, n: r.players })} · ${T('total')}: ${fmt(r.total.total)} (#${r.total.rank})` +
-        (r.earned ? ` · ${T('walletGain', { n: r.earned, b: r.wallet })}` : '');
+        (r.earned ? ` · ${T('walletGain', { n: r.earned, b: r.wallet })}` : '') + (r.dailyPaid ? ` · 📅 ${T('dailyBonus', { n: r.dailyPaid })}` : '');
       if (store.d.shop && r.wallet != null) { store.d.shop.balance = r.wallet; store.save(); }
       if (r.improved) { $('#res-flag').textContent = T('newBest'); if (!improvedLocal) game.celebrate(); }
     }
@@ -243,7 +247,7 @@ async function showResults(map, res) {
 
 // ---------------- leaderboard ----------------
 function renderTabs() {
-  $('#board-tabs').innerHTML = `<button class="tab${boardSel === 'total' ? ' active' : ''}" data-board="total">🏆 ${T('totalBoard')}</button>` +
+  $('#board-tabs').innerHTML = `<button class="tab${boardSel === 'total' ? ' active' : ''}" data-board="total">🏆 ${T('totalBoard')}</button>` + (OFFLINE ? '' : `<button class="tab${boardSel === 'daily' ? ' active' : ''}" data-board="daily">📅</button>`) +
     MAPS.map((m) => `<button class="tab${String(boardSel) === String(m.id) ? ' active' : ''}" data-board="${m.id}" title="${esc(m.name[lang])}">${m.id}</button>`).join('');
 }
 $('#board-rows').addEventListener('click', async (e) => {
@@ -269,6 +273,16 @@ async function loadBoard(sel) {
   renderTabs();
   const rows = $('#board-rows');
   rows.innerHTML = '<tr><td>…</td></tr>';
+  if (sel === 'daily') {
+    try {
+      const d = await api.daily(); if (boardSel !== sel) return;
+      const me = store.d.user?.name, dm = MAPS.find((m) => m.id === d.mapId);
+      $('#board-sum').textContent = `📅 ${T('dailyMap')}: ${d.mapId}. ${dm?.name[lang] || ''}`;
+      rows.innerHTML = d.rows.length ? d.rows.map((r) => `<tr class="${r.name === me ? 'me' : ''}"><td class="r">${r.rank}.</td><td>${esc(r.name)}</td><td class="s">${fmt(r.score)}</td></tr>`).join('') : `<tr><td>${T('emptyBoard')}</td></tr>`;
+      $('#board-me').textContent = d.me ? `${T('you')}: ${fmt(d.me.score)}` : (store.d.user ? T('dailyHint', { n: DAILY_PAY }) : T('loginToSave'));
+    } catch (e) { rows.innerHTML = `<tr><td>${esc(T('err_' + (e.code || 'network')))}</td></tr>`; }
+    return;
+  }
   const mapName = sel === 'total' ? T('totalHint') : `${sel}. ${MAPS.find((m) => String(m.id) === String(sel))?.name[lang] || ''}`;
   $('#board-sum').textContent = mapName;
   try {
@@ -454,6 +468,7 @@ ui.addEventListener('click', (e) => {
   const a = b.dataset.act;
   switch (a) {
     case 'menu': show('menu'); break;
+    case 'daily': { const dm = dailyMap(), i = MAPS.indexOf(dm); if (!dm) break; if (!unlocked(i)) { audio.sfx('click'); show('maps'); $('#maps-note').textContent = T('dailyLocked'); break; } rightHolders.clear(); game.stop(); audio.initAudio(); playMap(dm); show('play'); break; }
     case 'maps': rightHolders.clear(); game.stop(); show('maps'); break;
     case 'board': boardReturn = screen; boardSel = 'total'; show('board'); break;
     case 'mapboard': boardReturn = screen; boardSel = String(current?.id || 'total'); show('board'); break;

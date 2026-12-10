@@ -61,5 +61,6 @@ export const api = {
   goldfish: (ticket) => call('GET', `goldfish?ticket=${encodeURIComponent(ticket)}`),
   buy: (item) => call('POST', 'shop/buy', { item }),
   equip: (item) => call('POST', 'shop/equip', { item }),
+  daily: () => call('GET', 'daily'),
   board: (map, limit = 50) => call('GET', `leaderboard?map=${encodeURIComponent(map)}&limit=${limit}`),
 };

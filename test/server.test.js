@@ -293,3 +293,19 @@ test('a run ticket issued to a logged-in player only works for that player', asy
   r = await req('POST', '/api/runs', { mapId: 1, inputs: sol1, ticket: issued }, owner);
   assert.equal(r.data.error, 'ticket_used', 'and it is still single-use');
 });
+
+test('daily map: the first finished run of the day pays 2 salmon once, the board keeps the best score of the day', async () => {
+  process.env.DAILY_MAP = '1';
+  const t = (await register('Dayly_One', 'password1')).data.token;
+  let d = (await req('GET', '/api/daily')).data;
+  assert.equal(d.mapId, 1); assert.deepEqual(d.rows, []);
+  const r1 = await run(1, sol1, t);
+  assert.equal(r1.data.daily, true); assert.equal(r1.data.dailyPaid, 2);
+  const r2 = await run(1, sol2, t);
+  assert.equal(r2.data.dailyPaid, 0, 'no second day bonus');
+  d = (await req('GET', '/api/daily', null, t)).data;
+  assert.equal(d.rows.length, 1); assert.equal(d.rows[0].name, 'Dayly_One');
+  assert.equal(d.rows[0].score, Math.max(r1.data.score, r2.data.score));
+  assert.equal(d.me.score, d.rows[0].score);
+  delete process.env.DAILY_MAP;
+});

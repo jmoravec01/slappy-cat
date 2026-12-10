@@ -9,6 +9,8 @@ import { limited } from '../ratelimit.js';
 import { clientIp } from '../net.js';
 import { HttpError } from '../http.js';
 import { rankInfoForMap, totalOf } from '../stats.js';
+import { DAILY_PAY } from '../../shared/daily.js';
+import { today } from '../daily.js';
 import { issueTicket, ticketFor, checkTicket, secondsTo } from '../tickets.js';
 
 export const runRoutes = {
@@ -63,6 +65,13 @@ export const runRoutes = {
     const roll = q.roll.get(nonce, u.id);
     const goldfish = !!roll && roll.map_id === mapId && roll.gold_idx >= 0 && r.collectedIdx.includes(roll.gold_idx);
     if (goldfish) { earned += GOLDFISH_PAY; q.caughtGoldfish.run(u.id); }
+    // the daily map: the first finished run of the UTC day pays DAILY_PAY salmon, and the day's best score goes on the daily board
+    const { day, mapId: dm } = today(), isDaily = mapId === dm;
+    let dailyPaid = 0;
+    if (isDaily) {
+      if (!q.dailyGet.get(day, mapId, u.id)) { dailyPaid = DAILY_PAY; earned += dailyPaid; }
+      q.dailyUpsert.run(day, mapId, u.id, r.score, Date.now());
+    }
     if (earned) q.earn.run(earned, u.id);
     const improved = !prev || r.score > prev.score;
     // store only the inputs the run actually consumed (no padding after the finish)
@@ -72,7 +81,7 @@ export const runRoutes = {
       items: r.items, itemsTotal: r.itemsTotal, perfect: r.items === r.itemsTotal,
       best: improved ? r.score : prev.score, previous: prev ? prev.score : null,
       rank: rankInfoForMap(u.id, mapId), players: q.mapCount.get(mapId).n, total: totalOf(u.id),
-      wallet: q.wallet.get(u.id).balance, earned, goldfish,
+      wallet: q.wallet.get(u.id).balance, earned, goldfish, daily: isDaily, dailyPaid,
     };
   },
 };

@@ -4,6 +4,7 @@ import { auth } from '../auth/session.js';
 import { q } from '../db/queries.js';
 import { HttpError } from '../http.js';
 import { rankInfoForMap, totalOf } from '../stats.js';
+import { today } from '../daily.js';
 
 export const boardRoutes = {
   'GET /api/leaderboard': (req, body, url) => {
@@ -26,6 +27,14 @@ export const boardRoutes = {
     let me = null;
     if (u) { const t = totalOf(u.id); if (t.maps) me = { name: u.name, ...t }; }
     return { map: 'total', mapCount: MAPS.length, salmonTotal: SALMON_TOTAL, rows, me, players: q.totalCount.get().n };
+  },
+
+  // the map of the day and its board (best score of the UTC day per player)
+  'GET /api/daily': (req, body, url) => {
+    const { day, mapId } = today();
+    const rows = q.dailyBoard.all(day, mapId, 20).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score }));
+    const u = auth(req), mine = u && q.dailyGet.get(day, mapId, u.id);
+    return { day, mapId, rows, me: mine ? { name: u.name, score: mine.score } : null };
   },
 
   'GET /api/replay': (req, body, url) => {

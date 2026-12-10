@@ -71,6 +71,7 @@ h2 { margin: 0; font-weight: normal; font-size: 28px; }
 .btn[disabled] { opacity: 0.5; cursor: default; }
 .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0 20px; }
 .menu-buttons .big { grid-column: 1 / -1; justify-self: center; }
+.menu-buttons .wide { grid-column: 1 / -1; }
 .menu-buttons.solo [data-act=help] { grid-column: 1 / -1; justify-self: center; }
 .who { margin: 8px 0 2px; font-size: 14px; color: #555; min-height: 22px; }
 .menu-foot { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: center; }

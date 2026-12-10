@@ -50,6 +50,12 @@ export const q = {
   addOwned: db.prepare('INSERT INTO owned (user_id, item, bought) VALUES (?, ?, ?)'),
   setCat: db.prepare('UPDATE users SET skin_cat = ? WHERE id = ?'),
   setMouse: db.prepare('UPDATE users SET skin_mouse = ? WHERE id = ?'),
+  dailyGet: db.prepare('SELECT score FROM daily_scores WHERE day = ? AND map_id = ? AND user_id = ?'),
+  dailyUpsert: db.prepare(`INSERT INTO daily_scores (day, map_id, user_id, score, achieved) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT (day, map_id, user_id) DO UPDATE SET score = excluded.score, achieved = excluded.achieved WHERE excluded.score > daily_scores.score`),
+  dailyBoard: db.prepare(`SELECT u.name, d.score FROM daily_scores d JOIN users u ON u.id = d.user_id
+    WHERE d.day = ? AND d.map_id = ? AND u.banned = 0 ORDER BY d.score DESC, d.achieved ASC LIMIT ?`),
+  dailyPurge: db.prepare('DELETE FROM daily_scores WHERE day < ?'),
   replay: db.prepare('SELECT s.inputs, s.score, u.name FROM scores s JOIN users u ON u.id = s.user_id WHERE s.map_id = ? AND u.name = ? AND u.banned = 0'),
   topReplay: db.prepare('SELECT s.inputs, s.score, u.name FROM scores s JOIN users u ON u.id = s.user_id WHERE s.map_id = ? AND u.banned = 0 ORDER BY s.score DESC, s.achieved ASC LIMIT 1'),
 };

@@ -11,4 +11,5 @@ setInterval(() => {
   q.purgeSessions.run(now);
   q.purgeTickets.run(now);
   q.purgeRolls.run(now - TICKET_MAX_AGE);
+  q.dailyPurge.run(Math.floor(now / 86400000) - 30);
 }, 60_000).unref();

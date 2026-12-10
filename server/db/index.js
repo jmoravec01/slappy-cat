@@ -35,6 +35,15 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS scores_map ON scores(map_id, score DESC, achieved);
   CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+  -- the daily map: each player's best score of the UTC day; paid is 1 once the day's salmon was given
+  CREATE TABLE IF NOT EXISTS daily_scores (
+    day INTEGER NOT NULL,
+    map_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    score INTEGER NOT NULL,
+    achieved INTEGER NOT NULL,
+    PRIMARY KEY (day, map_id, user_id)
+  );
   CREATE TABLE IF NOT EXISTS used_tickets (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS owned (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
