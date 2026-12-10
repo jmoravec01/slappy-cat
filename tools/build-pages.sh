@@ -8,7 +8,7 @@ OUT=${2:-_site}
 case "$API" in none|https://*/) ;; *) echo "API must be 'none' or an https URL ending with /" >&2; exit 1 ;; esac
 rm -rf "$OUT" && mkdir -p "$OUT/shared"
 cp -R public/. "$OUT/"
-cp shared/sim.js shared/maps.json shared/skins.js "$OUT/shared/"
+cp shared/sim.js shared/maps.json shared/skins.js shared/daily.js "$OUT/shared/"
 CONNECT="'self'"; [ "$API" = none ] || CONNECT="'self' ${API%/}"
 # static hosts can't send our CSP header, so it goes into a meta tag (frame-ancestors is header-only and is dropped)
 CSP="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src $CONNECT; font-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'self'"
