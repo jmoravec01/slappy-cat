@@ -129,6 +129,7 @@ export class Game {
   // --- cat reactions (visual + sound) for a press / release -------------------
   react(side, down) {
     const now = performance.now(), b = this.v.butt;
+    if (down && this.haptics !== false && !this.replay && this.mode !== 'demo') navigator.vibrate?.(side === 'left' ? 12 : 8);
     if (side === 'left') {
       if (!down) return;
       b.left = now;
@@ -202,7 +203,9 @@ export class Game {
       });
     }
     s.events.length = 0;
+    const wasGround = s.onGround, jumps0 = s.jumps;
     step(this.pm, s, act);
+    if (this.mode !== 'demo' && !s.dead) this.dust(wasGround, jumps0);
     if (this.ghost && !this.ghost.sim.done) {
       const g = this.ghost, gi = this.ghostInputs;
       let ga = ACT.NONE;
@@ -249,6 +252,7 @@ export class Game {
       this.mode = 'dead'; this.deadAt = now; this.deathShown = false;
       this.v.butt.rightHeld = false;
       audio.sfx('die');
+      if (this.haptics !== false) navigator.vibrate?.([40, 30, 60]);
       this.v.shake = 12;
       this.v.mouse.dead = true;
       spawnFx('crit', this.sim.x + 15, this.sim.by - 12);
@@ -280,6 +284,13 @@ export class Game {
     }
   }
 
+  // a small grey puff under the mouse when it lands or takes off
+  dust(wasGround, jumps0) {
+    const s = this.sim, land = !wasGround && s.onGround, jump = s.jumps > jumps0;
+    if (!land && !jump) return;
+    const n = land ? 5 : 3;
+    for (let i = 0; i < n; i++) this.fx({ kind: 'dot', x: s.x + 15 + (i - n / 2) * 5, y: s.by - 2, vx: (i - (n - 1) / 2) * 0.05, vy: -0.03 - Math.random() * 0.03, life: 320, r: land ? 3 : 2, color: '#d8cdb8' });
+  }
   fx(p) { p.age = 0; p.vx = p.vx || 0; p.vy = p.vy || 0; this.v.fx.push(p); }
 
   // --- end scene: the mouse runs into the trap, then the cat we've been

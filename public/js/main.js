@@ -91,6 +91,9 @@ function refreshMenu() {
   $('#btn-sound').textContent = `🔊 ${T('sound')}: ${audio.isMuted() ? T('off') : T('on')}`;
   $('#btn-lang').textContent = `🌐 ${T('lang')}`;
   $('#btn-music').textContent = `🎵 ${T('music')}: ${audio.musicOn() ? T('on') : T('off')}`;
+  $('#btn-haptic').textContent = `📳 ${T('haptic')}: ${store.d.haptic !== false ? T('on') : T('off')}`;
+  $('#btn-haptic').classList.toggle('hidden', !navigator.vibrate);
+  game.haptics = store.d.haptic !== false;
   $('#btn-ghost').textContent = `👻 ${T('ghostOn')}: ${store.d.ghost ? T('on') : T('off')}`;
   $('#btn-account').textContent = store.d.user ? `👤 ${store.d.user.name}` : T('login');
   $('#who').textContent = store.d.user
@@ -461,6 +464,7 @@ ui.addEventListener('click', (e) => {
     case 'sound': audio.setMuted(!audio.isMuted()); store.d.muted = audio.isMuted(); store.save(); refreshMenu(); break;
     case 'lang': lang = lang === 'cs' ? 'en' : 'cs'; store.d.lang = lang; store.save(); applyLang(); break;
     case 'music': audio.setMusic(!audio.musicOn()); store.d.music = audio.musicOn(); store.save(); refreshMenu(); break;
+    case 'haptic': store.d.haptic = store.d.haptic === false; store.save(); refreshMenu(); break;
     case 'ghost': store.d.ghost = !store.d.ghost; store.save(); refreshMenu(); break;
     case 'logout':
       // local bests belong to the account that is logging out (they're on the server already)

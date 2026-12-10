@@ -52,7 +52,7 @@ export const STR = {
       '🏆 Každá mapa má vlastní žebříček, celkový žebříček sčítá tvoje nejlepší skóre ze všech map.',
       '⏸ <kbd>Esc</kbd> pauza, <kbd>R</kbd> restart. 🎮 Gamepad: <kbd>LB</kbd> / <kbd>RB</kbd>.',
     ],
-    ghostOn: 'Duch rekordu', start: 'Plácni a běž!', watch: 'Přehrát záznam', err_no_replay: 'Záznam nenalezen', music: 'Hudba',
+    ghostOn: 'Duch rekordu', haptic: 'Vibrace', start: 'Plácni a běž!', watch: 'Přehrát záznam', err_no_replay: 'Záznam nenalezen', music: 'Hudba',
     rotate: 'Otoč telefon na šířku 📱↻',
   },
   en: {
@@ -108,7 +108,7 @@ export const STR = {
       '🏆 Every map has its own leaderboard; the overall board sums your best score on every map.',
       '⏸ <kbd>Esc</kbd> pause, <kbd>R</kbd> restart. 🎮 Gamepad: <kbd>LB</kbd> / <kbd>RB</kbd>.',
     ],
-    ghostOn: 'Best-run ghost', start: 'Slap to start!', watch: 'Watch replay', err_no_replay: 'Replay not found', music: 'Music',
+    ghostOn: 'Best-run ghost', haptic: 'Haptics', start: 'Slap to start!', watch: 'Watch replay', err_no_replay: 'Replay not found', music: 'Music',
     rotate: 'Turn your phone sideways 📱↻',
   },
 };
