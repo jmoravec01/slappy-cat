@@ -675,3 +675,5 @@ window.addEventListener('blur', () => { releaseAll(); if (screen === 'play' && g
   show('menu');
   syncWithServer();
 })();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
