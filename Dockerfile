@@ -7,7 +7,7 @@ ENV NODE_ENV=production PORT=8080 DATA_DIR=/data NODE_OPTIONS=--disable-warning=
 WORKDIR /app
 COPY package.json ./
 COPY server ./server
-COPY shared/sim.js shared/maps.json shared/skins.js shared/daily.js ./shared/
+COPY shared/sim.js shared/maps.json shared/skins.js shared/daily.js shared/weekly.js ./shared/
 COPY public ./public
 RUN mkdir -p /data && chown node:node /data
 USER node
