@@ -32,11 +32,15 @@ export function initAudio() {
   if (mus.want) music(...mus.want);
   // sounds/sounds.json: {"meow-up": "file.mp3" | null, "meow-down": ...}
   fetch('sounds/sounds.json').then((r) => (r.ok ? r.json() : {})).then((list) => {
-    for (const [name, file] of Object.entries(list || {})) {
-      if (!file) continue;
+    for (const [name, files] of Object.entries(list || {})) {
+      // a list of files = variants of one sound; playSample picks one at random
+      [].concat(files).forEach((file, i) => {
+      if (!file) return;
+      const key = i ? `${name}#${i}` : name;
       fetch('sounds/' + file).then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => {
-        if (ab) ctx.decodeAudioData(ab, (buf) => { samples[name] = { buf, at: soundStart(buf) }; }, () => {});
+        if (ab) ctx.decodeAudioData(ab, (buf) => { samples[key] = { buf, at: soundStart(buf) }; }, () => {});
       }).catch(() => {});
+      });
     }
   }).catch(() => {});
 }
@@ -110,7 +114,8 @@ function soundStart(buf) {
 }
 
 function playSample(name, rate = 1) {
-  const smp = samples[name];
+  const alts = [samples[name], samples[`${name}#1`], samples[`${name}#2`]].filter(Boolean);
+  const smp = alts[(Math.random() * alts.length) | 0];
   if (!smp) return false;
   const s = ctx.createBufferSource(); s.buffer = smp.buf; s.playbackRate.value = rate;
   s.connect(master); s.start(0, smp.at);

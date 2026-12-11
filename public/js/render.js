@@ -58,6 +58,7 @@ const light = (c, t = 0.35) => mix(c, '#ffffff', t); // lighter step
 // ---------------- pixelfx effects (one-shots in the same frame) ----------------
 const FX = { pow: POW, burst: BURST, poof: POOF, crit: CRIT, confetti: CONFETTI, thud: THUD };
 const live = [];
+const FXF = createFrame(480, 270), FXI = new ImageData(480, 270), FXC = Object.assign(document.createElement('canvas'), { width: 480, height: 270 });
 // x, y in game units; screen = true for effects that don't scroll with the world
 export function spawnFx(kind, x, y, opts = {}, screen = false) {
   if (live.length > 12) live.shift();
@@ -744,16 +745,18 @@ export function render(ctx, v, now) {
   restore();
   // pixelfx one-shots, in frame pixels
   const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
-  const fr = frame();
+  // HD: effects are 480-wide sprites, so they get their own small frame, drawn over the big one after present()
+  const hd = PW > 480, fk = hd ? 0.5 : K, fr = hd ? FXF : frame(), drew = hd && live.length > 0;
+  if (drew) fr.color.fill(0);
   if (live.length) fr.light.fill(0);
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i];
     e.fx.update(dt);
-    e.fx.options.x = Math.round((e.x - (e.screen ? 0 : camX)) * K); e.fx.options.y = Math.round(e.y * K);
+    e.fx.options.x = Math.round((e.x - (e.screen ? 0 : camX)) * fk); e.fx.options.y = Math.round(e.y * fk);
     e.fx.draw(fr);
     if (e.fx.done()) live.splice(i, 1);
   }
-  const lit = live.length > 0;
+  const lit = !hd && live.length > 0;
   if (v.hud) hudPanel(v, now);
   else { // menus: plain paper strip with the butt for decoration
     room(th);
@@ -787,12 +790,16 @@ export function render(ctx, v, now) {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   present(ctx, ctx.canvas.width, ctx.canvas.height, lit, composite);
+  if (drew) {
+    composite(FXF, FXI.data, null); FXC.getContext('2d').putImageData(FXI, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(FXC, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
 }
 
 // market preview: the cat's behind and the running mouse in their own small frame (520 x 440 units)
 const PREV = createFrame(260, 220);
 export function renderPreview(ctx, cat, mouse, now, lang) {
-  target(PREV);
+  target(PREV, 0.5);
   PREV.color.fill(0);
   drawButt(0, 260, 220, { left: -1e6, right: -1e6, rightHeld: false }, now, lang, 1.15, { cat });
   save(); translate(190, 425); scale(3, 3);

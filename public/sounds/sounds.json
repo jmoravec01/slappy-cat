@@ -1,1 +1,1 @@
-{"meow-up": "meow-up.mp3", "meow-down": "meow-down.mp3", "slap": "slap.mp3"}
+{"meow-up": ["meow-up.mp3", "meow-up2.mp3", "meow-up3.mp3"], "meow-down": ["meow-down.mp3", "meow-down2.mp3"], "slap": "slap.mp3"}

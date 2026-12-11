@@ -23,3 +23,6 @@ Processed with ffmpeg: mono, 44.1 kHz, leading silence removed, trimmed, peak-no
 | `public/sounds/meow-up.mp3` | https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg (high-passed, first 0.85 s) | George Miquilena |
 | `public/sounds/meow-down.mp3` | https://bigsoundbank.com/growling-cat-2-s1886.html (0.15–1.15 s) | Joseph Sardin, BigSoundBank (licence: https://bigsoundbank.com/licenses.html) |
 | `public/sounds/slap.mp3` | https://bigsoundbank.com/slaps-s0597.html (first slap) | Joseph Sardin, BigSoundBank |
+| `public/sounds/meow-up2.mp3` | https://opengameart.org/content/meow (whole file) | IgnasD |
+| `public/sounds/meow-up3.mp3` | https://opengameart.org/content/cat-purr-meow, `cat_mewfood.wav` (0.45–0.95 s) | OpenGameArt contributor (CC0) |
+| `public/sounds/meow-down2.mp3` | https://opengameart.org/content/cat-purr-meow, `cat_mewpurr2.wav` (0.5–1.25 s) | OpenGameArt contributor (CC0) |

@@ -5,7 +5,8 @@
 import { createFrame } from '../vendor/pixelfx/core/fx.js';
 import { FONTS } from '../vendor/pixelfx/core/font.js';
 
-export const PW = 480, PH = 270, K = PW / 960;
+// live bindings: setHD() swaps the frame for a 960 x 540 one (K = 1) so edges stay crisp when scaled to the screen
+export let PW = 480, PH = 270, K = PW / 960;
 export const INK = '#1d1a2b';
 
 export function hash(n) {
@@ -16,7 +17,7 @@ export function hash(n) {
 }
 
 // ---------------- target frame, transform, alpha, clip ----------------
-export const main = createFrame(PW, PH);
+export let main = createFrame(PW, PH);
 let F = main, FW = PW, FH = PH, BUF = F.color, MASK = null;
 const st = { m: [K, 0, 0, K, 0, 0], alpha: 1, clip: null };
 const stack = [];
@@ -25,6 +26,7 @@ export function target(frame, k = K) {
   st.m = [k, 0, 0, k, 0, 0]; st.alpha = 1; st.clip = null; stack.length = 0;
 }
 export const frame = () => F;
+export function setHD(on) { PW = on ? 960 : 480; PH = on ? 540 : 270; K = PW / 960; main = createFrame(PW, PH); target(main); }
 export function save() { stack.push({ m: st.m.slice(), alpha: st.alpha, clip: st.clip }); }
 export function restore() { const s = stack.pop(); if (s) Object.assign(st, s); }
 export function translate(x, y) { const m = st.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; }
@@ -88,10 +90,10 @@ function fillPx(P, cv, ox = 0, oy = 0) {
   for (let y = y0; y <= y1; y++) {
     const yc = y + 0.5 - oy; XS.length = 0;
     for (let i = 0, j = n - 1; i < n; j = i++) {
-      const [xi, yi] = P[i], [xj, yj] = P[j];
-      if ((yi > yc) !== (yj > yc)) XS.push(xi + ((yc - yi) * (xj - xi)) / (yj - yi) + ox);
+      const pi = P[i], pj = P[j], yi = pi[1], yj = pj[1];
+      if ((yi > yc) !== (yj > yc)) XS.push(pi[0] + ((yc - yi) * (pj[0] - pi[0])) / (yj - yi) + ox);
     }
-    XS.sort((a, b) => a - b);
+    if (XS.length === 2) { if (XS[0] > XS[1]) { const t = XS[0]; XS[0] = XS[1]; XS[1] = t; } } else XS.sort((a, b) => a - b);
     for (let k = 0; k + 1 < XS.length; k += 2) span(y, Math.ceil(XS[k] - 0.5), Math.floor(XS[k + 1] - 0.5), cv);
   }
 }
@@ -271,6 +273,6 @@ export function present(ctx, w, h, withLight, composite) {
   if (withLight) composite(F, o.lit.data, null);
   const lo = o.lo;
   lo.getContext('2d').putImageData(withLight ? o.lit : o.raw, 0, 0);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = F.w > 480; // HD frame is downscaled on most screens: smooth it; the 480 frame stays hard-edged
   ctx.drawImage(lo, 0, 0, w, h);
 }

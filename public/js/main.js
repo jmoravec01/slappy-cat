@@ -10,10 +10,12 @@ import { t as tr, STR } from './i18n.js';
 import { store, api, OFFLINE } from './api.js';
 import { solvePow } from './pow.js';
 import { readMotion, writeMotion } from './a11y.js';
+import { setHD } from './pixel.js';
 
 store.load();
 if (!store.d.lang) store.d.lang = /^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en';
 let lang = store.d.lang;
+setHD(store.d.hd !== false);
 audio.setMuted(store.d.muted);
 audio.setMusic(store.d.music !== false);
 
@@ -107,6 +109,7 @@ function refreshMenu() {
   $('#btn-music').textContent = `🎵 ${T('music')}: ${audio.musicOn() ? T('on') : T('off')}`;
   $('#btn-haptic').textContent = `📳 ${T('haptic')}: ${store.d.haptic !== false ? T('on') : T('off')}`;
   $('#btn-haptic').classList.toggle('hidden', !navigator.vibrate);
+  $('#btn-hd').textContent = `✨ HD: ${store.d.hd !== false ? T('on') : T('off')}`;
   game.haptics = store.d.haptic !== false;
   const dm = dailyMap(); $('#btn-daily').textContent = dm ? `📅 ${T('dailyMap')}: ${dm.id}. ${dm.name[lang]}` : '';
   $('#btn-daily').classList.toggle('hidden', !dm || OFFLINE);
@@ -547,6 +550,7 @@ ui.addEventListener('click', (e) => {
     case 'lang': lang = lang === 'cs' ? 'en' : 'cs'; store.d.lang = lang; store.save(); applyLang(); break;
     case 'music': audio.setMusic(!audio.musicOn()); store.d.music = audio.musicOn(); store.save(); refreshMenu(); break;
     case 'haptic': store.d.haptic = store.d.haptic === false; store.save(); refreshMenu(); break;
+    case 'hd': store.d.hd = store.d.hd === false; store.save(); setHD(store.d.hd !== false); refreshMenu(); break;
     case 'ghost': store.d.ghost = !store.d.ghost; store.save(); refreshMenu(); break;
     case 'motion': reduceMotion = writeMotion(localStorage, !reduceMotion); applyMotion(); refreshMenu(); break;
     case 'logout':
