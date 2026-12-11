@@ -11,6 +11,7 @@ import { HttpError } from '../http.js';
 import { rankInfoForMap, totalOf } from '../stats.js';
 import { DAILY_PAY } from '../../shared/daily.js';
 import { today } from '../daily.js';
+import { thisWeek } from '../weekly.js';
 import { issueTicket, ticketFor, checkTicket, secondsTo } from '../tickets.js';
 
 export const runRoutes = {
@@ -72,6 +73,8 @@ export const runRoutes = {
       if (!q.dailyGet.get(day, mapId, u.id)) { dailyPaid = DAILY_PAY; earned += dailyPaid; }
       q.dailyUpsert.run(day, mapId, u.id, r.score, Date.now());
     }
+    // the weekly board keeps the week's best score per player (any map), only a higher score replaces it
+    q.weeklyUpsert.run(thisWeek(), mapId, u.id, r.score, Date.now());
     if (earned) q.earn.run(earned, u.id);
     const improved = !prev || r.score > prev.score;
     // store only the inputs the run actually consumed (no padding after the finish)

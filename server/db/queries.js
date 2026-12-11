@@ -56,6 +56,12 @@ export const q = {
   dailyBoard: db.prepare(`SELECT u.name, d.score FROM daily_scores d JOIN users u ON u.id = d.user_id
     WHERE d.day = ? AND d.map_id = ? AND u.banned = 0 ORDER BY d.score DESC, d.achieved ASC LIMIT ?`),
   dailyPurge: db.prepare('DELETE FROM daily_scores WHERE day < ?'),
+  weeklyUpsert: db.prepare(`INSERT INTO weekly_scores (week, map_id, user_id, score, achieved) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT (week, map_id, user_id) DO UPDATE SET score = excluded.score, achieved = excluded.achieved WHERE excluded.score > weekly_scores.score`),
+  weeklyBoard: db.prepare(`SELECT u.name, w.map_id, w.score FROM weekly_scores w JOIN users u ON u.id = w.user_id
+    WHERE w.week = ? AND u.banned = 0 ORDER BY w.score DESC, w.achieved ASC LIMIT ?`),
+  weeklyPurge: db.prepare('DELETE FROM weekly_scores WHERE week < ?'),
+  weeklyMine: db.prepare('SELECT score FROM weekly_scores WHERE week = ? AND user_id = ? ORDER BY score DESC LIMIT 1'),
   replay: db.prepare('SELECT s.inputs, s.score, u.name FROM scores s JOIN users u ON u.id = s.user_id WHERE s.map_id = ? AND u.name = ? AND u.banned = 0'),
   topReplay: db.prepare('SELECT s.inputs, s.score, u.name FROM scores s JOIN users u ON u.id = s.user_id WHERE s.map_id = ? AND u.banned = 0 ORDER BY s.score DESC, s.achieved ASC LIMIT 1'),
 };

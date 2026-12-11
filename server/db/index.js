@@ -44,6 +44,16 @@ db.exec(`
     achieved INTEGER NOT NULL,
     PRIMARY KEY (day, map_id, user_id)
   );
+  -- the weekly board: each player's best score of the ISO week (week = its Monday 00:00 UTC, as a day number)
+  CREATE TABLE IF NOT EXISTS weekly_scores (
+    week INTEGER NOT NULL,
+    map_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    score INTEGER NOT NULL,
+    achieved INTEGER NOT NULL,
+    PRIMARY KEY (week, map_id, user_id)
+  );
+  CREATE INDEX IF NOT EXISTS weekly_board ON weekly_scores(week, map_id, score DESC, achieved);
   CREATE TABLE IF NOT EXISTS used_tickets (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS owned (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -3,6 +3,7 @@ import { TICKET_MAX_AGE } from './config.js';
 import { q } from './db/queries.js';
 import { buckets } from './ratelimit.js';
 import { usedChallenges } from './pow.js';
+import { weekStart } from '../shared/weekly.js';
 
 setInterval(() => {
   const now = Date.now();
@@ -12,4 +13,5 @@ setInterval(() => {
   q.purgeTickets.run(now);
   q.purgeRolls.run(now - TICKET_MAX_AGE);
   q.dailyPurge.run(Math.floor(now / 86400000) - 30);
+  q.weeklyPurge.run(weekStart(now) - 56); // weekly boards keep the last 8 weeks
 }, 60_000).unref();

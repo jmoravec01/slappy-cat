@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { solve } from '../shared/solver.js';
 import { prepareMap } from '../shared/sim.js';
+import { weekStart } from '../shared/weekly.js';
 
 const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'slappy-test-'));
 process.env.NODE_ENV = 'test';
@@ -308,4 +309,47 @@ test('daily map: the first finished run of the day pays 2 salmon once, the board
   assert.equal(d.rows[0].score, Math.max(r1.data.score, r2.data.score));
   assert.equal(d.me.score, d.rows[0].score);
   delete process.env.DAILY_MAP;
+});
+
+test('weekly board: the ISO week (Monday 00:00 UTC) keeps each player\'s best score of the week', async () => {
+  // fixed time: Sunday still belongs to the Monday week, the week rolls over on Monday 00:00 UTC
+  const week = weekStart(Date.parse('2026-12-07T00:00:00Z'));
+  assert.equal(weekStart(Date.parse('2026-12-06T23:59:59Z')), week - 7, 'the week before starts a week earlier');
+  assert.equal(weekStart(Date.parse('2026-12-13T23:59:59Z')), week, 'Sunday is still the same week');
+  assert.equal(weekStart(Date.parse('2026-12-14T00:00:00Z')), week + 7, 'the week rolls over on Monday');
+
+  const a = (await register('weekalice', 'password1')).data.token;
+  const b = (await register('weekbob', 'password1')).data.token;
+  assert.equal((await run(1, sol1, a)).data.score, 2500);
+  assert.equal((await run(1, sol2, b)).data.score, 2800);
+  let w = (await req('GET', '/api/weekly')).data;
+  const ours = w.rows.filter((r) => r.name === 'weekalice' || r.name === 'weekbob');
+  assert.equal(w.week, weekStart(), 'the board shows the current week');
+  assert.equal(w.me, null, 'a guest has no row');
+  assert.deepEqual(ours.map((r) => [r.name, r.score]), [['weekbob', 2800], ['weekalice', 2500]], 'the higher score leads, any map');
+  w = (await req('GET', '/api/weekly', null, a)).data;
+  assert.deepEqual(w.me, { name: 'weekalice', score: 2500 });
+  assert.equal((await req('GET', '/api/weekly', null, 'nope')).data.me, null, 'a bad token is just a guest');
+
+  // only a higher score replaces the week's best
+  await run(1, sol1, b);
+  w = (await req('GET', '/api/weekly')).data;
+  assert.equal(w.rows.find((r) => r.name === 'weekbob').score, 2800, 'a lower run does not replace the week\'s best');
+  await run(1, sol2, a);
+  w = (await req('GET', '/api/weekly', null, a)).data;
+  assert.deepEqual([w.me.name, w.me.score, ...w.rows.filter((r) => r.name === 'weekalice' || r.name === 'weekbob').map((r) => r.score)],
+    ['weekalice', 2800, 2800, 2800], 'both players improved to 2800');
+
+  // week rollover: last week's board is a different one, the janitor keeps the last 8 weeks
+  const { q } = await import('../server/db/queries.js');
+  const bob = db.prepare('SELECT id FROM users WHERE name = ?').get('weekbob').id, now = weekStart();
+  q.weeklyUpsert.run(now - 7, 1, bob, 99999, Date.now()); // a huge score from last week
+  q.weeklyUpsert.run(now - 56, 1, bob, 50, Date.now());
+  q.weeklyUpsert.run(now - 57, 1, bob, 60, Date.now());
+  w = (await req('GET', '/api/weekly')).data;
+  assert.ok(w.rows.every((r) => r.score < 99999), 'last week\'s rows are not on this week\'s board');
+  assert.equal(w.rows.find((r) => r.name === 'weekbob').score, 2800);
+  q.weeklyPurge.run(now - 56); // the janitor's cutoff
+  assert.deepEqual(db.prepare('SELECT week FROM weekly_scores WHERE user_id = ? AND week < ? ORDER BY week').all(bob, w.week).map((r) => r.week),
+    [now - 56, now - 7], 'weeks older than 8 are purged, the rest stay');
 });

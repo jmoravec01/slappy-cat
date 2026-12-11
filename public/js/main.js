@@ -300,7 +300,8 @@ async function showResults(map, res) {
 
 // ---------------- leaderboard ----------------
 function renderTabs() {
-  $('#board-tabs').innerHTML = `<button class="tab${boardSel === 'total' ? ' active' : ''}" data-board="total">🏆 ${T('totalBoard')}</button>` + (OFFLINE ? '' : `<button class="tab${boardSel === 'daily' ? ' active' : ''}" data-board="daily">📅</button>`) +
+  $('#board-tabs').innerHTML = `<button class="tab${boardSel === 'total' ? ' active' : ''}" data-board="total">🏆 ${T('totalBoard')}</button>` + (OFFLINE ? '' : `<button class="tab${boardSel === 'daily' ? ' active' : ''}" data-board="daily">📅</button>` +
+    `<button class="tab${boardSel === 'weekly' ? ' active' : ''}" data-board="weekly" title="${esc(T('weeklyBoard'))}">🗓</button>`) +
     MAPS.map((m) => `<button class="tab${String(boardSel) === String(m.id) ? ' active' : ''}" data-board="${m.id}" title="${esc(m.name[lang])}">${m.id}</button>`).join('');
 }
 $('#board-rows').addEventListener('click', async (e) => {
@@ -326,13 +327,13 @@ async function loadBoard(sel) {
   renderTabs();
   const rows = $('#board-rows');
   rows.innerHTML = '<tr><td>…</td></tr>';
-  if (sel === 'daily') {
+  if (sel === 'daily' || sel === 'weekly') {
     try {
-      const d = await api.daily(); if (boardSel !== sel) return;
+      const d = await (sel === 'daily' ? api.daily() : api.weekly()); if (boardSel !== sel) return;
       const me = store.d.user?.name, dm = MAPS.find((m) => m.id === d.mapId);
-      $('#board-sum').textContent = `📅 ${T('dailyMap')}: ${d.mapId}. ${dm?.name[lang] || ''}`;
+      $('#board-sum').textContent = sel === 'daily' ? `📅 ${T('dailyMap')}: ${d.mapId}. ${dm?.name[lang] || ''}` : `🗓 ${T('weeklyBoard')}`;
       rows.innerHTML = d.rows.length ? d.rows.map((r) => `<tr class="${r.name === me ? 'me' : ''}"><td class="r">${r.rank}.</td><td>${esc(r.name)}</td><td class="s">${fmt(r.score)}</td></tr>`).join('') : `<tr><td>${T('emptyBoard')}</td></tr>`;
-      $('#board-me').textContent = d.me ? `${T('you')}: ${fmt(d.me.score)}` : (store.d.user ? T('dailyHint', { n: DAILY_PAY }) : T('loginToSave'));
+      $('#board-me').textContent = d.me ? `${T('you')}: ${fmt(d.me.score)}` : (store.d.user ? (sel === 'daily' ? T('dailyHint', { n: DAILY_PAY }) : T('weeklyHint')) : T('loginToSave'));
     } catch (e) { rows.innerHTML = `<tr><td>${esc(T('err_' + (e.code || 'network')))}</td></tr>`; }
     return;
   }

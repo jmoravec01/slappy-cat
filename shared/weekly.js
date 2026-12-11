@@ -1,0 +1,2 @@
+// The week's board: all maps share one weekly leaderboard, keyed by the ISO week start (Monday 00:00 UTC).
+export const weekStart = (ms = Date.now()) => Math.floor(ms / 86400000) - ((new Date(ms).getUTCDay() + 6) % 7);

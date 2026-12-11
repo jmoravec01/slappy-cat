@@ -5,6 +5,7 @@ import { q } from '../db/queries.js';
 import { HttpError } from '../http.js';
 import { rankInfoForMap, totalOf } from '../stats.js';
 import { today } from '../daily.js';
+import { thisWeek } from '../weekly.js';
 
 export const boardRoutes = {
   'GET /api/leaderboard': (req, body, url) => {
@@ -35,6 +36,14 @@ export const boardRoutes = {
     const rows = q.dailyBoard.all(day, mapId, 20).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score }));
     const u = auth(req), mine = u && q.dailyGet.get(day, mapId, u.id);
     return { day, mapId, rows, me: mine ? { name: u.name, score: mine.score } : null };
+  },
+
+  // the week's board: each player's best score of the ISO week (Monday 00:00 UTC), any map
+  'GET /api/weekly': (req, body, url) => {
+    const week = thisWeek();
+    const rows = q.weeklyBoard.all(week, 100).map((r, i) => ({ rank: i + 1, name: r.name, score: r.score }));
+    const u = auth(req), mine = u && q.weeklyMine.get(week, u.id);
+    return { week, rows, me: mine ? { name: u.name, score: mine.score } : null };
   },
 
   'GET /api/replay': (req, body, url) => {
