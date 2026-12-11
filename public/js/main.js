@@ -84,9 +84,11 @@ function fit() {
   canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
   // zoom lays the menus out again at the real size, so text stays sharp; a scale() transform would stretch a
   // bitmap of them, which turns blurry while anything inside animates (hovered buttons, the wiggling logo)
-  if (CSS.supports('zoom', '1')) ui.style.zoom = cw / W;
-  else ui.style.transform = `scale(${cw / W}, ${ch / H})`;
-  uiZoom = cw / W;
+  // a portrait phone gets no zoom: the 960 px UI scaled into a tall screen would render the menu text a few
+  // real pixels tall, so the portrait media query in style.css moves the menus into the real viewport instead
+  if (vh > vw && vw <= 768) { ui.style.zoom = ''; ui.style.transform = ''; uiZoom = 1; }
+  else if (CSS.supports('zoom', '1')) { ui.style.zoom = cw / W; uiZoom = cw / W; }
+  else { ui.style.transform = `scale(${cw / W}, ${ch / H})`; uiZoom = cw / W; }
   // tap targets must be 48 real pixels, but the UI is zoomed: give CSS the size in zoomed px
   document.documentElement.style.setProperty('--tap', Math.ceil(48 / uiZoom) + 'px');
 }

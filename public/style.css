@@ -240,3 +240,51 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
   .icon-btn { width: var(--tap, 48px); height: var(--tap, 48px); }
   #board-tabs { display: flex; flex-wrap: wrap; } /* the 11-column grid would overflow once tabs grow */
 }
+
+/* portrait phones: the game canvas keeps the rotate hint above, but every menu screen
+   (menu, map grid, board, stats, results) must work without turning the phone — the
+   960 px UI would shrink to a few real pixels tall labels once zoomed into the width,
+   so fit() drops the zoom and these screens fill the real viewport at 1:1 instead */
+@media (orientation: portrait) and (max-width: 768px) {
+  /* the UI leaves the letterboxed stage and covers the viewport, laid out in real px */
+  #ui { position: fixed; inset: 0; width: 100%; height: 100%; zoom: 1; transform: none; }
+  /* one full-bleed scrolling panel per screen (beats #scr-results and .card.wide width ids) */
+  #ui .screen {
+    position: absolute; inset: 0; transform: none;
+    width: auto; max-width: none; height: auto; max-height: none;
+    border: none; box-shadow: none; margin: 0;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  /* menu */
+  h1.logo { font-size: 42px; letter-spacing: 2px; }
+  .tagline { margin: 2px 0 6px; }
+  .menu-buttons { margin: 0; gap: 10px 12px; }
+  .menu-foot { padding-bottom: 4px; }
+  .bar { flex-wrap: wrap; row-gap: 4px; }
+  .bar .sum { font-size: 16px; }
+  /* map grid: 4 columns would squeeze each tile under its own text */
+  .map-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .map { min-height: 84px; }
+  .map .num { font-size: 22px; }
+  .map .name { font-size: 16px; }
+  /* stats */
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card { min-height: 88px; }
+  .stat-body { font-size: 13px; }
+  /* board: fixed 110 px columns plus 18 px rows would scroll sideways; let the table shrink */
+  table.board { font-size: 15px; }
+  table.board td { padding: 3px 5px; }
+  table.board td.s { font-size: 17px; }
+  table.board td.r, table.board td.m, table.board td.w { width: auto; }
+  /* results / game over */
+  h2 { font-size: 24px; }
+  .result-title { font-size: 30px; }
+  .over-title { font-size: 34px; }
+  .lines, .over-card .lines { width: auto; max-width: 100%; font-size: 17px; }
+  /* shop: the side-by-side market does not fit a phone width */
+  .shop { flex-direction: column; gap: 8px; }
+  .shop-side { width: auto; }
+  .shop-side .note { margin-top: 4px; }
+  .shop-grid { grid-template-columns: repeat(4, 1fr); }
+}
