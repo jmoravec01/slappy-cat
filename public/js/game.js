@@ -19,6 +19,7 @@ export class Game {
     this.acc = 0;
     this.perf = { d: [], bad: 0, good: 0 }; // frame-time watchdog, see watchFrame
     this.lang = 'cs';
+    this.reduceMotion = false; // the accessibility toggle: no screen shake
     requestAnimationFrame((t) => this.frame(t));
   }
 
@@ -253,7 +254,7 @@ export class Game {
       this.v.butt.rightHeld = false;
       audio.sfx('die');
       if (this.haptics !== false) navigator.vibrate?.([40, 30, 60]);
-      this.v.shake = 12;
+      if (!this.reduceMotion) this.v.shake = 12;
       this.v.mouse.dead = true;
       spawnFx('crit', this.sim.x + 15, this.sim.by - 12);
       spawnFx('poof', this.sim.x + 15, this.sim.by);
@@ -321,7 +322,7 @@ export class Game {
       es.mouseX = Math.min(stopX, es.mouseX + speed * dt);
       v.mouse.x = es.mouseX; v.mouse.by = Math.min(G, v.mouse.by + 0.4 * dt); v.mouse.duck = false; v.mouse.air = v.mouse.by < G;
     } else if (!es.snapped) {
-      es.snapped = true; es.snapAt = now; audio.sfx('snap'); v.shake = 8; v.mouse.dead = true;
+      es.snapped = true; es.snapAt = now; audio.sfx('snap'); if (!this.reduceMotion) v.shake = 8; v.mouse.dead = true;
       spawnFx('thud', stopX + 20, G - 4);
       for (let i = 0; i < 6; i++) this.fx({ kind: 'star', x: stopX + 20, y: G - 30, vx: (Math.random() - 0.5) * 0.5, vy: -Math.random() * 0.4, life: 600, r: 6, seed: i });
     }

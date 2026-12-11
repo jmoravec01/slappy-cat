@@ -9,6 +9,7 @@ import * as audio from './audio.js';
 import { t as tr, STR } from './i18n.js';
 import { store, api, OFFLINE } from './api.js';
 import { solvePow } from './pow.js';
+import { readMotion, writeMotion } from './a11y.js';
 
 store.load();
 if (!store.d.lang) store.d.lang = /^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en';
@@ -60,6 +61,15 @@ const game = new Game(canvas, {
 game.setLang(lang);
 window.__slappy = game; // debug handle
 
+// reduced motion: an explicit toggle choice wins, otherwise the OS preference decides
+let reduceMotion = readMotion(localStorage);
+if (reduceMotion === null) reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyMotion() {
+  document.documentElement.dataset.motion = reduceMotion ? 'reduced' : 'full';
+  game.reduceMotion = reduceMotion;
+}
+applyMotion();
+
 // ---------------- layout ----------------
 let uiZoom = 1;
 let dprCap = 2, capLocked = false, raisedAt = -1e9; // resolution cap, moved by game.watchFrame
@@ -75,6 +85,8 @@ function fit() {
   if (CSS.supports('zoom', '1')) ui.style.zoom = cw / W;
   else ui.style.transform = `scale(${cw / W}, ${ch / H})`;
   uiZoom = cw / W;
+  // tap targets must be 48 real pixels, but the UI is zoomed: give CSS the size in zoomed px
+  document.documentElement.style.setProperty('--tap', Math.ceil(48 / uiZoom) + 'px');
 }
 window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', () => setTimeout(fit, 200));
@@ -99,6 +111,7 @@ function refreshMenu() {
   const dm = dailyMap(); $('#btn-daily').textContent = dm ? `📅 ${T('dailyMap')}: ${dm.id}. ${dm.name[lang]}` : '';
   $('#btn-daily').classList.toggle('hidden', !dm || OFFLINE);
   $('#btn-ghost').textContent = `👻 ${T('ghostOn')}: ${store.d.ghost ? T('on') : T('off')}`;
+  $('#btn-motion').textContent = `🎐 ${T('motion')}: ${reduceMotion ? T('on') : T('off')}`;
   $('#btn-account').textContent = store.d.user ? `👤 ${store.d.user.name}` : T('login');
   $('#who').textContent = store.d.user
     ? T('hello', { name: store.d.user.name }) + (server.total && server.total.maps ? ` ${T('total')}: ${fmt(server.total.total)} (#${server.total.rank})` : '')
@@ -206,7 +219,7 @@ $('#map-grid').addEventListener('click', (e) => {
   const b = e.target.closest('.map');
   if (!b) return;
   const i = MAPS.findIndex((m) => m.id === Number(b.dataset.map));
-  if (!unlocked(i)) { audio.sfx('click'); b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 200 }); return; }
+  if (!unlocked(i)) { audio.sfx('click'); if (!game.reduceMotion) b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 200 }); return; }
   playMap(MAPS[i]);
 });
 
@@ -535,6 +548,7 @@ ui.addEventListener('click', (e) => {
     case 'music': audio.setMusic(!audio.musicOn()); store.d.music = audio.musicOn(); store.save(); refreshMenu(); break;
     case 'haptic': store.d.haptic = store.d.haptic === false; store.save(); refreshMenu(); break;
     case 'ghost': store.d.ghost = !store.d.ghost; store.save(); refreshMenu(); break;
+    case 'motion': reduceMotion = writeMotion(localStorage, !reduceMotion); applyMotion(); refreshMenu(); break;
     case 'logout':
       // local bests belong to the account that is logging out (they're on the server already)
       api.logout().catch(() => {}); applyShop(null); store.d.token = null; store.d.user = null; store.d.bests = {}; store.d.synced = {};

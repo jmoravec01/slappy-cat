@@ -4,7 +4,8 @@
   font-display: swap;
 }
 :root {
-  --ink: #1d1a2b; --paper: #fffaf0; --blue: #2a7de1; --red: #e2574c; --green: #7bc142; --yellow: #ffd23f; --purple: #7b4dd6;
+  /* menu text colours: every one of these keeps a 4.5:1 contrast on --paper (see test/a11y.test.js) */
+  --ink: #1d1a2b; --paper: #fffaf0; --blue: #1f5fae; --red: #c0392b; --green: #7bc142; --yellow: #ffd23f; --purple: #7b4dd6;
   --px: 3px; /* one art pixel of the UI */
   /* notched pixel frame: four hard shadows instead of a border, so the corners stay cut */
   --frame: 0 calc(-1 * var(--px)) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(-1 * var(--px)) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink);
@@ -76,7 +77,7 @@ h2 { margin: 0; font-weight: normal; font-size: 28px; }
 .who { margin: 8px 0 2px; font-size: 14px; color: #555; min-height: 22px; }
 .menu-foot { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: center; }
 .menu-foot .link { font-size: 14px; }
-.link { font: inherit; font-size: 16px; background: none; border: none; color: var(--blue); cursor: pointer; text-decoration: underline 3px rgba(42,125,225,0.35); text-underline-offset: 4px; padding: 2px; }
+.link { font: inherit; font-size: 16px; background: none; border: none; color: var(--blue); cursor: pointer; text-decoration: underline 3px rgba(31,95,174,0.35); text-underline-offset: 4px; padding: 2px; }
 
 .bar { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
 .bar h2 { flex: 1; }
@@ -169,14 +170,14 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
 .over-title { font-size: 40px; color: var(--red); text-shadow: 3px 3px 0 var(--ink); }
 .over-cause { font-size: 22px; margin: 0 0 4px; }
 .over-card .lines { width: 320px; }
-.result-title { font-size: 36px; color: #2a9d4b; text-shadow: 3px 3px 0 var(--ink); }
+.result-title { font-size: 36px; color: #1e7a34; text-shadow: 3px 3px 0 var(--ink); }
 .lines { margin: 6px auto; width: 380px; font-size: 19px; }
 .lines div { display: flex; justify-content: space-between; border-bottom: 3px dotted rgba(0,0,0,0.15); }
 .lines .tot { font-size: 30px; border: none; margin-top: 4px; }
 .perfect { font-size: 17px; margin: 4px 0; color: #7b4dd6; }
-.hint { font-size: 14px; color: #777; min-height: 18px; }
+.hint { font-size: 14px; color: #5f5f5f; min-height: 18px; }
 .hint.bad { color: var(--red); }
-.hint.ok { color: #2a9d4b; }
+.hint.ok { color: #1e7a34; }
 .flag { font-size: 22px; color: var(--red); margin: 4px 0; }
 .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .col { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; align-items: center; }
@@ -225,3 +226,17 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
 .stat-card.c17 { background-color: #ecd9c3; }
 .stat-card.c18 { background-color: #d6f3ff; }
 .stat-card.c19 { background-color: #f8d6e7; }
+
+/* accessibility: the "Redukované animace" toggle (main.js sets data-motion on <html>) */
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* phones and small tablets: every control keeps a 48 px touch target (--tap
+   compensates the UI zoom, so the target is 48 real pixels, see fit() in main.js) */
+@media (max-width: 768px) {
+  .btn, .tab, .link, .sw, .icon-btn, .map, input { min-width: var(--tap, 48px); min-height: var(--tap, 48px); }
+  .icon-btn { width: var(--tap, 48px); height: var(--tap, 48px); }
+  #board-tabs { display: flex; flex-wrap: wrap; } /* the 11-column grid would overflow once tabs grow */
+}
