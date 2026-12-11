@@ -2,7 +2,7 @@
 const CACHE = 'slappy-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png',
   'fonts/PixelifySans.woff2', 'js/a11y.js', 'js/api.js', 'js/audio.js', 'js/game.js', 'js/i18n.js', 'js/main.js',
-  'js/pixel.js', 'js/pow.js', 'js/pow-worker.js', 'js/render.js'];
+  'js/pixel.js', 'js/pow.js', 'js/pow-worker.js', 'js/render.js', 'js/tutorial.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

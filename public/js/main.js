@@ -11,6 +11,7 @@ import { store, api, OFFLINE } from './api.js';
 import { solvePow } from './pow.js';
 import { readMotion, writeMotion } from './a11y.js';
 import { setHD } from './pixel.js';
+import { tutorialPending, tutorialDone, tutorialSteps, STEP_MS } from './tutorial.js';
 
 store.load();
 if (!store.d.lang) store.d.lang = /^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en';
@@ -39,7 +40,7 @@ let boardSel = 'total';
 const game = new Game(canvas, {
   onFinish: (map, res) => showResults(map, res),
   onDeath: (info) => showGameOver({ ...info, res: game.lastDeathResult }),
-  onBegin: () => { if (!curTicket && current) fetchTicket(current.id); }, // the map-open fetch failed (offline blip): retry per attempt
+  onBegin: () => { if (!curTicket && current) fetchTicket(current.id); runTutorial(); }, // the map-open fetch failed (offline blip): retry per attempt
   isTouch: () => touchMode,
   onEnd: () => $('#btn-pause').classList.add('hidden'), // nothing to pause in the end scene
   // repeat runs of a finished map hide a bonus salmon; its place comes from this run's ticket
@@ -236,7 +237,18 @@ async function fetchTicket(mapId) {
   try { const r = await api.ticket(mapId); if (current && current.id === mapId) curTicket = r.ticket; } catch { /* offline */ }
 }
 
+let tutTimers = [];
+function runTutorial() {
+  if (!current || !tutorialPending(localStorage, current.id)) return;
+  tutorialDone(localStorage);
+  const id = current.id;
+  tutorialSteps(lang, touchMode).forEach(([a, b], i) => tutTimers.push(setTimeout(() => {
+    if (current && current.id === id && screen === 'play' && game.mode === 'play') game.banner(a, b, STEP_MS - 200, 44);
+  }, 600 + i * STEP_MS)));
+}
+
 function playMap(map) {
+  tutTimers.forEach(clearTimeout); tutTimers = [];
   if (!current || current.id !== map.id || !curTicket) { current = map; fetchTicket(map.id); }
   current = map;
   const local = store.best(map.id), srv = server.scores[map.id];
