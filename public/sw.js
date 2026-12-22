@@ -1,7 +1,7 @@
 // Offline shell: precache the app, network-first for everything else on this origin (never the API).
 const CACHE = 'slappy-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png',
-  'fonts/PixelifySans.woff2', 'js/a11y.js', 'js/api.js', 'js/audio.js', 'js/game.js', 'js/i18n.js', 'js/main.js',
+  'fonts/PixelifySans.woff2', 'js/a11y.js', 'js/api.js', 'js/audio.js', 'js/game.js', 'js/ghost.js', 'js/i18n.js', 'js/main.js',
   'js/pixel.js', 'js/pow.js', 'js/pow-worker.js', 'js/render.js', 'js/tutorial.js'];
 
 self.addEventListener('install', (e) => {

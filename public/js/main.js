@@ -13,6 +13,7 @@ import { solvePow } from './pow.js';
 import { readMotion, writeMotion } from './a11y.js';
 import { setHD } from './pixel.js';
 import { tutorialPending, tutorialDone, tutorialSteps, STEP_MS } from './tutorial.js';
+import { bestInputs } from './ghost.js';
 
 store.load();
 if (!store.d.lang) store.d.lang = /^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en';
@@ -117,7 +118,10 @@ function refreshMenu() {
   game.haptics = store.d.haptic !== false;
   const dm = dailyMap(); $('#btn-daily').textContent = dm ? `📅 ${T('dailyMap')}: ${dm.id}. ${dm.name[lang]}` : '';
   $('#btn-daily').classList.toggle('hidden', !dm || OFFLINE);
-  $('#btn-ghost').textContent = `👻 ${T('ghostOn')}: ${store.d.ghost ? T('on') : T('off')}`;
+  const ghostLabel = `${T('ghostOn')}: ${store.d.ghostOff ? T('off') : T('on')}`;
+  $('#btn-ghost').textContent = `👻 ${ghostLabel}`;
+  $('#btn-ghost').setAttribute('aria-label', ghostLabel);
+  $('#btn-ghost').setAttribute('aria-pressed', String(!store.d.ghostOff));
   $('#btn-motion').textContent = `🎐 ${T('motion')}: ${reduceMotion ? T('on') : T('off')}`;
   $('#btn-account').textContent = store.d.user ? `👤 ${store.d.user.name}` : T('login');
   $('#who').textContent = store.d.user
@@ -271,8 +275,7 @@ function playMap(map) {
   if (!current || current.id !== map.id || !curTicket) { current = map; fetchTicket(map.id); }
   current = map;
   const local = store.best(map.id), srv = server.scores[map.id];
-  let ghost = null;
-  if (store.d.ghost) ghost = (srv && (!local || srv.score > local.score) ? srv.inputs : local?.inputs) || null;
+  const ghost = store.d.ghostOff ? null : bestInputs(local, srv);
   game.load(map, { ghost, best: bestOf(map.id) });
   show('play');
   audio.sfx('go');
@@ -586,7 +589,7 @@ ui.addEventListener('click', (e) => {
     case 'music': audio.setMusic(!audio.musicOn()); store.d.music = audio.musicOn(); store.save(); refreshMenu(); break;
     case 'haptic': store.d.haptic = store.d.haptic === false; store.save(); refreshMenu(); break;
     case 'hd': store.d.hd = store.d.hd === false; store.save(); setHD(store.d.hd !== false); refreshMenu(); break;
-    case 'ghost': store.d.ghost = !store.d.ghost; store.save(); refreshMenu(); break;
+    case 'ghost': store.d.ghostOff = !store.d.ghostOff; store.save(); refreshMenu(); break;
     case 'motion': reduceMotion = writeMotion(localStorage, !reduceMotion); applyMotion(); refreshMenu(); break;
     case 'logout':
       // local bests belong to the account that is logging out (they're on the server already)

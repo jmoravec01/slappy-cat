@@ -2,7 +2,7 @@
 const KEY = 'slappycat.v5'; // bump when rules or maps change (old local runs would be invalid)
 const RUNS_KEY = 'slappy-runs';
 
-const defaults = () => ({ lang: null, muted: false, ghost: false, token: null, user: null, bests: {}, synced: {}, shop: null });
+const defaults = () => ({ lang: null, muted: false, ghostOff: false, token: null, user: null, bests: {}, synced: {}, shop: null });
 
 export const store = {
   d: defaults(),

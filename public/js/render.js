@@ -690,6 +690,7 @@ function hudPanel(v, now) {
 
 // ---------------- main entry ----------------
 let lastNow = 0;
+const ghostOpts = { ghost: true, alpha: 0.45, duck: false, air: false, t: 0 };
 // v: { map, sim, ghost, camX, lang, fx[], butt, catSay, end, mode, ... }
 export function render(ctx, v, now) {
   target(main);
@@ -719,7 +720,10 @@ export function render(ctx, v, now) {
     drawFinish(map, camX, now, v.end ? v.end.trap : 0);
   }
   // ghost
-  if (v.ghost && !v.ghost.done) drawMouse(0, v.ghost.x - camX, v.ghost.by, { duck: v.ghost.duck > 0, t: now, ghost: true, alpha: 0.45, air: !v.ghost.onGround });
+  if (v.ghost && !v.ghost.done) {
+    ghostOpts.duck = v.ghost.duck; ghostOpts.air = v.ghost.air; ghostOpts.t = now;
+    drawMouse(0, v.ghost.x - camX, v.ghost.by, ghostOpts);
+  }
   // mouse
   if (v.mouse && v.mouse.visible) drawMouse(0, v.mouse.x - camX, v.mouse.by, { duck: v.mouse.duck, t: now, dead: v.mouse.dead, air: v.mouse.air, scared: v.mouse.scared });
   // jumps left (max 2 until landing), shown while airborne

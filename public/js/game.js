@@ -1,5 +1,6 @@
 // Game session: fixed-step simulation, input log, camera, effects, end scene.
-import { C, ACT, prepareMap, createSim, step, scoreOf } from '../shared/sim.js';
+import { C, ACT, prepareMap, createSim, step, scoreOf, validateInputs } from '../shared/sim.js';
+import { ghostTrack, DUCK, AIR } from './ghost.js';
 import { render, W, MOUSE_SCREEN_X, TRAP_OFFSET, spawnFx, clearFx } from './render.js';
 import * as audio from './audio.js';
 
@@ -33,7 +34,9 @@ export class Game {
     this.replay = replay;
     this.v.watchName = replay ? replayName : null;
     this.pm = prepareMap(map);
-    this.ghostInputs = ghost;
+    // ghost = the input log of your best run; simulated here once, restarts reuse the track
+    this.ghostTrack = ghost ? ghostTrack({ createSim, step, validateInputs, ACT }, this.pm, ghost) : null;
+    this.ghostView = { x: 0, by: 0, duck: false, air: false, done: false };
     this.best = best;
     this.attempt = demo ? 1 : 0;
     this.bestProgress = 0;
@@ -64,10 +67,11 @@ export class Game {
     this.lastFlap = -1e9;
     this.recent = [];
     this.acc = 0;
-    this.ghost = this.ghostInputs && this.ghostInputs.length ? { sim: createSim(this.pm), k: 0 } : null;
+    this.ghostTick = 0;
     this.v.sim = this.sim;
-    this.v.ghost = this.ghost ? this.ghost.sim : null;
-    this.v.ghostOn = !!this.ghost;
+    this.v.ghost = this.ghostTrack ? this.ghostView : null;
+    this.v.ghostOn = !!this.ghostTrack;
+    this.moveGhost();
     this.v.end = null;
     this.v.leap = null;
     this.v.shake = 0;
@@ -207,14 +211,18 @@ export class Game {
     const wasGround = s.onGround, jumps0 = s.jumps;
     step(this.pm, s, act);
     if (this.mode !== 'demo' && !s.dead) this.dust(wasGround, jumps0);
-    if (this.ghost && !this.ghost.sim.done) {
-      const g = this.ghost, gi = this.ghostInputs;
-      let ga = ACT.NONE;
-      if (g.k < gi.length && gi[g.k][0] === g.sim.tick) { ga = gi[g.k][1]; g.k++; }
-      step(this.pm, g.sim, ga);
-    }
+    this.ghostTick++;
+    this.moveGhost();
     for (const e of s.events) this.onEvent(e);
     if (s.x > this.bestProgress) this.bestProgress = s.x;
+  }
+
+  moveGhost() {
+    const t = this.ghostTrack, i = this.ghostTick, o = this.ghostView;
+    if (!t) return;
+    o.done = i >= t.n;
+    if (o.done) return;
+    o.x = t.x[i]; o.by = t.y[i]; o.duck = (t.f[i] & DUCK) !== 0; o.air = (t.f[i] & AIR) !== 0;
   }
 
   onEvent(e) {
