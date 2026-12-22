@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { solve } from '../shared/solver.js';
 import { prepareMap } from '../shared/sim.js';
 import { weekStart } from '../shared/weekly.js';
+import { ACHIEVEMENTS } from '../shared/achievements.js';
 
 const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'slappy-test-'));
 process.env.NODE_ENV = 'test';
@@ -45,6 +46,11 @@ function solvePow(challenge, bits) {
 async function register(name, password) {
   const c = (await req('GET', '/api/challenge')).data;
   return req('POST', '/api/register', { name, password, challenge: c.challenge, pow: solvePow(c.challenge, c.bits) });
+}
+// for tests that count salmon: mark every achievement as already paid (test/achievements.test.js covers the rewards)
+function noAchievements(name) {
+  const add = db.prepare('INSERT INTO achievements (user_id, id, unlocked) SELECT id, ?, 0 FROM users WHERE name = ?');
+  for (const a of ACHIEVEMENTS) add.run(a.id, name);
 }
 const ticket = async (mapId) => (await req('GET', `/api/ticket?map=${mapId}`)).data.ticket;
 async function run(mapId, inputs, token, extra = {}) {
@@ -229,6 +235,7 @@ test('login is rate limited per IP', async () => {
 
 test('market: salmon from finished runs pay for colours, checked on the server', async () => {
   const token = (await register('Shopper', 'secret12')).data.token;
+  noAchievements('Shopper');
   let r = await req('GET', '/api/shop', null, token);
   assert.deepEqual([r.data.balance, r.data.cat, r.data.mouse], [0, 'cat:ginger', 'mouse:mouse-grey']);
   assert.equal((await req('GET', '/api/shop')).status, 401, 'login needed');
@@ -261,6 +268,7 @@ test('market: salmon from finished runs pay for colours, checked on the server',
 
 test('goldfish: secret roll per open ticket, revealed mid-run only, pays 10 and shows on the board', async () => {
   const token = (await register('Goldie', 'secret12')).data.token;
+  noAchievements('Goldie');
   process.env.GOLDFISH_ODDS = '1'; process.env.RUN_TIME_RATIO = '0.9';
   try {
     const t1 = (await req('GET', '/api/ticket?map=1', null, token)).data.ticket;

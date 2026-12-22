@@ -4,6 +4,7 @@ import { W, H, SKIN, renderPreview } from './render.js';
 import { SKINS, SKIN_BY_ID, PATTERNS, DEFAULT } from '../shared/skins.js';
 import { bonusItem } from '../shared/sim.js';
 import { dailyMapId, DAILY_PAY } from '../shared/daily.js';
+import { ACHIEVEMENTS } from '../shared/achievements.js';
 const dailyMap = () => MAPS.find((m) => m.id === dailyMapId(MAPS.map((x) => x.id)));
 import * as audio from './audio.js';
 import { t as tr, STR } from './i18n.js';
@@ -125,6 +126,7 @@ function refreshMenu() {
   for (const el of $$('[data-act=board], #btn-account')) el.classList.toggle('hidden', OFFLINE);
   const shopOk = !OFFLINE && !!store.d.user; // the market is for logged-in players
   $('#btn-shop').classList.toggle('hidden', !shopOk);
+  $('#btn-achievements').classList.toggle('hidden', !shopOk); // kept on the server, so for logged-in players too
   $('.menu-buttons').classList.toggle('solo', !shopOk);
 }
 
@@ -142,6 +144,7 @@ function show(name) {
   if (name === 'help') startDemo();
   if (name === 'shop') openShop();
   if (name === 'stats') renderStats();
+  if (name === 'achievements') openAchievements();
   const first = document.querySelector(`#scr-${name} .btn.primary:not(.hidden)`) || document.querySelector(`#scr-${name} .btn`);
   if (first && !touchMode && name !== 'auth') first.focus({ preventScroll: true });
 }
@@ -219,6 +222,22 @@ function renderStats() {
   }
   $('#stats-grid').innerHTML = html;
   $('#stats-sum').textContent = `${T('statsTotalRuns')}: ${fmt(totalRuns)} · ${T('statsTotalDeaths')}: ${fmt(totalDeaths)} · ${T('statsTotalCompleted')}: ${fmt(totalCompleted)}`;
+}
+
+// ---------------- achievements ----------------
+function renderAchievements(unlocked) {
+  $('#ach-sum').textContent = `${ACHIEVEMENTS.filter((a) => unlocked[a.id]).length}/${ACHIEVEMENTS.length}`;
+  $('#ach-list').innerHTML = ACHIEVEMENTS.map((a) => `<li class="ach${unlocked[a.id] ? ' done' : ''}">
+    <span class="badge">${unlocked[a.id] ? '🏆' : '🔒'}</span>
+    <div><div class="name">${esc(a.name[lang])}</div><div class="how">${esc(a.how[lang])}</div></div>
+    <span class="pay">${a.reward} 🐟</span></li>`).join('');
+}
+async function openAchievements() {
+  $('#ach-sum').textContent = ''; $('#ach-err').textContent = ''; $('#ach-list').innerHTML = '';
+  try {
+    const r = await api.achievements();
+    if (screen === 'achievements') renderAchievements(r.unlocked);
+  } catch (e) { $('#ach-err').textContent = T('err_' + (e.code || 'network')); }
 }
 
 $('#map-grid').addEventListener('click', (e) => {
@@ -319,7 +338,8 @@ async function showResults(map, res) {
       server.total = r.total;
       store.d.synced[map.id] = Math.max(store.d.synced[map.id] || 0, res.score); store.save();
       $('#res-status').textContent = `${T('saved')} · ${T('placed', { rank: r.rank, n: r.players })} · ${T('total')}: ${fmt(r.total.total)} (#${r.total.rank})` +
-        (r.earned ? ` · ${T('walletGain', { n: r.earned, b: r.wallet })}` : '') + (r.dailyPaid ? ` · 📅 ${T('dailyBonus', { n: r.dailyPaid })}` : '');
+        (r.earned ? ` · ${T('walletGain', { n: r.earned, b: r.wallet })}` : '') + (r.dailyPaid ? ` · 📅 ${T('dailyBonus', { n: r.dailyPaid })}` : '') +
+        ACHIEVEMENTS.filter((a) => r.achievements?.includes(a.id)).map((a) => ` · 🏆 ${a.name[lang]} +${a.reward} 🐟`).join('');
       if (store.d.shop && r.wallet != null) { store.d.shop.balance = r.wallet; store.save(); }
       if (r.improved) { $('#res-flag').textContent = T('newBest'); if (!improvedLocal) game.celebrate(); }
     }
@@ -560,6 +580,7 @@ ui.addEventListener('click', (e) => {
     case 'auth': show('auth'); break;
     case 'help': show('help'); break;
     case 'shop': show('shop'); break;
+    case 'achievements': show('achievements'); break;
     case 'sound': audio.setMuted(!audio.isMuted()); store.d.muted = audio.isMuted(); store.save(); refreshMenu(); break;
     case 'lang': lang = lang === 'cs' ? 'en' : 'cs'; store.d.lang = lang; store.save(); applyLang(); break;
     case 'music': audio.setMusic(!audio.musicOn()); store.d.music = audio.musicOn(); store.save(); refreshMenu(); break;

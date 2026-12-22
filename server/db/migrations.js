@@ -28,6 +28,21 @@ export function migrate(db) {
         ALTER TABLE users ADD COLUMN skin_mouse TEXT;
         UPDATE users SET salmon_earned = (SELECT COALESCE(SUM(salmon), 0) FROM scores WHERE user_id = users.id);`);
     }
+    db.exec(`CREATE TABLE IF NOT EXISTS achievements (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      id TEXT NOT NULL,
+      unlocked INTEGER NOT NULL,
+      PRIMARY KEY (user_id, id)
+    )`);
+    // lifetime counters of finished runs; on first creation they start from the stored best runs
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'run_stats'").get()) {
+      db.exec(`CREATE TABLE run_stats (
+          user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          runs INTEGER NOT NULL,
+          cheese INTEGER NOT NULL
+        );
+        INSERT INTO run_stats (user_id, runs, cheese) SELECT user_id, COUNT(*), SUM(cheese) FROM scores GROUP BY user_id;`);
+    }
     db.exec('COMMIT');
   } catch (e) {
     db.exec('ROLLBACK');

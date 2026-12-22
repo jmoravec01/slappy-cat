@@ -50,6 +50,14 @@ export const q = {
   addOwned: db.prepare('INSERT INTO owned (user_id, item, bought) VALUES (?, ?, ?)'),
   setCat: db.prepare('UPDATE users SET skin_cat = ? WHERE id = ?'),
   setMouse: db.prepare('UPDATE users SET skin_mouse = ? WHERE id = ?'),
+  stats: db.prepare('SELECT runs, cheese FROM run_stats WHERE user_id = ?'),
+  countRun: db.prepare(`INSERT INTO run_stats (user_id, runs, cheese) VALUES (?, 1, ?)
+    ON CONFLICT (user_id) DO UPDATE SET runs = runs + 1, cheese = cheese + excluded.cheese`),
+  salmonByMap: db.prepare('SELECT map_id, COUNT(*) AS n FROM salmon_paid WHERE user_id = ? GROUP BY map_id'),
+  goldfishOf: db.prepare('SELECT goldfish FROM users WHERE id = ?'),
+  ownedCount: db.prepare('SELECT COUNT(*) AS n FROM owned WHERE user_id = ?'),
+  achievements: db.prepare('SELECT id, unlocked FROM achievements WHERE user_id = ?'),
+  addAchievement: db.prepare('INSERT OR IGNORE INTO achievements (user_id, id, unlocked) VALUES (?, ?, ?)'),
   dailyGet: db.prepare('SELECT score FROM daily_scores WHERE day = ? AND map_id = ? AND user_id = ?'),
   dailyUpsert: db.prepare(`INSERT INTO daily_scores (day, map_id, user_id, score, achieved) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT (day, map_id, user_id) DO UPDATE SET score = excluded.score, achieved = excluded.achieved WHERE excluded.score > daily_scores.score`),

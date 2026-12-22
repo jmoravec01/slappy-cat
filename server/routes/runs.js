@@ -1,5 +1,5 @@
 // Run API: tickets, the mid-run goldfish reveal, and run submission (re-simulated on the server).
-import { runReplay, bonusItem } from '../../shared/sim.js';
+import { ACT, runReplay, bonusItem } from '../../shared/sim.js';
 import { GOLDFISH_PAY, runTimeRatio, TICKET_MAX_AGE } from '../config.js';
 import { PM, PREV_MAP } from '../maps.js';
 import { auth } from '../auth/session.js';
@@ -12,6 +12,7 @@ import { rankInfoForMap, totalOf } from '../stats.js';
 import { DAILY_PAY } from '../../shared/daily.js';
 import { today } from '../daily.js';
 import { thisWeek } from '../weekly.js';
+import { unlock } from '../achievements.js';
 import { issueTicket, ticketFor, checkTicket, secondsTo } from '../tickets.js';
 
 export const runRoutes = {
@@ -79,7 +80,12 @@ export const runRoutes = {
     const improved = !prev || r.score > prev.score;
     // store only the inputs the run actually consumed (no padding after the finish)
     if (improved) q.upsertScore.run(u.id, mapId, r.score, r.cheese, r.gold, r.salmon, r.close, r.ticks, JSON.stringify(body.inputs.slice(0, r.used)), Date.now());
+    q.countRun.run(u.id, r.cheese);
+    // only the inputs the run consumed count: a jump padded after the finish is not a jump
+    const flap = body.inputs.slice(0, r.used).find(([, act]) => act === ACT.UP);
+    const ach = unlock(u.id, { firstFlap: flap ? flap[0] : r.ticks, perfect: r.items === r.itemsTotal, close: r.close });
     return {
+      ...ach,
       finished: true, score: r.score, cheese: r.cheese, gold: r.gold, salmon: r.salmon, close: r.close, improved,
       items: r.items, itemsTotal: r.itemsTotal, perfect: r.items === r.itemsTotal,
       best: improved ? r.score : prev.score, previous: prev ? prev.score : null,

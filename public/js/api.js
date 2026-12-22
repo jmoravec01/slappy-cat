@@ -73,6 +73,7 @@ export const api = {
   submit: (mapId, inputs, attempts, ticket) => call('POST', 'runs', { mapId, inputs, attempts, ticket }),
   replay: (map, name) => call('GET', `replay?map=${encodeURIComponent(map)}&name=${encodeURIComponent(name)}`),
   shop: () => call('GET', 'shop'),
+  achievements: () => call('GET', 'achievements'),
   goldfish: (ticket) => call('GET', `goldfish?ticket=${encodeURIComponent(ticket)}`),
   buy: (item) => call('POST', 'shop/buy', { item }),
   equip: (item) => call('POST', 'shop/equip', { item }),

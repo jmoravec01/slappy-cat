@@ -56,6 +56,12 @@ export const accountRoutes = {
     return { ok: true };
   },
 
+  'GET /api/achievements': (req) => {
+    const u = auth(req);
+    if (!u) throw new HttpError(401, 'no_session');
+    return { unlocked: Object.fromEntries(q.achievements.all(u.id).map((r) => [r.id, r.unlocked])) };
+  },
+
   'GET /api/me': (req) => {
     const u = auth(req);
     if (!u) throw new HttpError(401, 'no_session');

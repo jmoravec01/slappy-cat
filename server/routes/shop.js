@@ -5,6 +5,7 @@ import { q } from '../db/queries.js';
 import { limited } from '../ratelimit.js';
 import { HttpError } from '../http.js';
 import { setWorn, shopOf } from '../shop.js';
+import { unlock } from '../achievements.js';
 
 export const shopRoutes = {
   'GET /api/shop': (req) => {
@@ -24,6 +25,7 @@ export const shopRoutes = {
     if (!q.spend.run(item.price, u.id, item.price).changes) throw new HttpError(402, 'not_enough');
     q.addOwned.run(u.id, item.id, Date.now());
     setWorn(item, u.id); // put it on straight away
+    unlock(u.id); // before shopOf, so the balance already holds the reward
     return shopOf(u.id);
   },
 

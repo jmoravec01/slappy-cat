@@ -31,6 +31,7 @@
         <button class="btn" data-act="help" data-t="help"></button>
         <button class="btn" data-act="shop" id="btn-shop" data-t="shop"></button>
         <button class="btn" data-act="stats" id="btn-stats" data-t="stats"></button>
+        <button class="btn" data-act="achievements" id="btn-achievements" data-t="achievements"></button>
       </div>
       <p class="who" id="who"></p>
       <div class="menu-foot">
@@ -126,6 +127,12 @@
         <button class="btn" data-act="retry" data-t="restart"></button>
         <button class="btn" data-act="maps" data-t="quit"></button>
       </div>
+    </section>
+
+    <section id="scr-achievements" class="screen card wide tall hidden">
+      <header class="bar"><button class="btn small" data-act="menu" data-t="back"></button><h2 data-t="achievements"></h2><span class="sum" id="ach-sum"></span></header>
+      <ul id="ach-list" class="ach-list"></ul>
+      <p class="err" id="ach-err" role="alert"></p>
     </section>
 
     <section id="scr-stats" class="screen card wide tall hidden">
