@@ -236,6 +236,14 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
 .ach .name { font-size: 18px; line-height: 1.1; }
 .ach .how { font-size: 14px; color: #333; line-height: 1.2; }
 .ach .pay { font-size: 15px; white-space: nowrap; }
+/* settings: every control keeps a 48 px target at any zoom, not only on narrow screens */
+.setting { display: grid; grid-template-columns: 1fr 1.4fr 60px; align-items: center; gap: 6px 12px; margin-bottom: 10px; font-size: 18px; }
+.setting input[type="range"] { width: 100%; min-width: 0; min-height: var(--tap, 48px); margin: 0; padding: 0; border: none; background: none; box-shadow: none; accent-color: var(--blue); cursor: pointer; }
+.setting output { text-align: right; }
+.seg { grid-column: 2 / -1; display: flex; gap: 8px; }
+.seg .tab { flex: 1; min-height: var(--tap, 48px); }
+.setting input:focus-visible, .seg .tab:focus-visible { outline: 3px dashed var(--blue); outline-offset: 3px; }
+#scr-settings .btn.small { min-height: var(--tap, 48px); }
 
 /* accessibility: the "Redukované animace" toggle (main.js sets data-motion on <html>) */
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after {
@@ -298,4 +306,6 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
   .shop-side { width: auto; }
   .shop-side .note { margin-top: 4px; }
   .shop-grid { grid-template-columns: repeat(4, 1fr); }
+  .setting { grid-template-columns: 1fr auto; }
+  .setting input[type="range"], .seg { grid-column: 1 / -1; grid-row: 2; }
 }

@@ -42,6 +42,7 @@
         <button class="link" data-act="lang" id="btn-lang"></button>
         <button class="link" data-act="ghost" id="btn-ghost"></button>
         <button class="link" data-act="motion" id="btn-motion"></button>
+        <button class="link" data-act="settings" id="btn-settings" data-t="settings"></button>
       </div>
     </section>
 
@@ -91,6 +92,14 @@
         <p class="note" id="auth-stats"></p>
         <button class="btn" data-act="logout" data-t="logout"></button>
       </div>
+    </section>
+
+    <section id="scr-settings" class="screen card hidden">
+      <header class="bar"><button class="btn small" data-act="menu" data-t="back"></button><h2 data-t="settingsTitle"></h2></header>
+      <div class="setting"><label for="set-music" data-t="musicVol"></label><input type="range" id="set-music" min="0" max="100" step="10"><output id="set-music-val" for="set-music"></output></div>
+      <div class="setting"><label for="set-sfx" data-t="sfxVol"></label><input type="range" id="set-sfx" min="0" max="100" step="10"><output id="set-sfx-val" for="set-sfx"></output></div>
+      <div class="setting"><span data-t="shake"></span><div class="seg" id="set-shake" role="group"><button class="tab" data-shake="off" data-t="shakeOff"></button><button class="tab" data-shake="low" data-t="shakeLow"></button><button class="tab" data-shake="normal" data-t="shakeNormal"></button></div></div>
+      <p class="note hidden" id="set-shake-note" data-t="shakeReduced"></p>
     </section>
 
     <section id="scr-help" class="screen card hidden">

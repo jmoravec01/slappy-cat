@@ -4,9 +4,9 @@
 // Recordings listed in sounds/sounds.json (CC0, see CREDITS.md) replace the synth voices once loaded;
 // the synth stays as the fallback while they load or when a browser can't decode them.
 
-let ctx = null, master = null, noiseBuf = null;
+let ctx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
 const samples = {};
-const state = { muted: false, volume: 0.8 };
+const state = { muted: false, volume: 0.8, music: 1, sfx: 1 }; // music/sfx: slider gains
 
 // Mobile browsers only start audio inside a real tap (touchend/pointerup/click, not touchstart), so every
 // gesture retries until the context runs. iPhone: 'playback' keeps sound on with the silent switch on (iOS 17+).
@@ -25,6 +25,8 @@ export function initAudio() {
   master.gain.value = state.muted ? 0 : state.volume;
   const comp = ctx.createDynamicsCompressor();
   master.connect(comp); comp.connect(ctx.destination);
+  sfxBus = ctx.createGain(); sfxBus.gain.value = state.sfx; sfxBus.connect(master);
+  musicBus = ctx.createGain(); musicBus.gain.value = state.music; musicBus.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -95,7 +97,7 @@ export function music(mapId, speed = 4.5) {
   if (!track) return;
   mus.seed = mapId || 99; mus.key = [0, 5, 7, 2, 9, 4, 0, 5, 7, 2, 9, 3][(mapId + 11) % 12];
   mus.bpm = 96 + speed * 8;
-  mus.gain = ctx.createGain(); mus.gain.gain.value = 0.85; mus.gain.connect(master);
+  mus.gain = ctx.createGain(); mus.gain.gain.value = 0.85; mus.gain.connect(musicBus);
   mus.step = 0; mus.next = ctx.currentTime + 0.1;
   mus.timer = setInterval(schedule, 60);
   schedule();
@@ -105,6 +107,10 @@ export function musicOn() { return mus.on; }
 
 export function setMuted(m) { state.muted = m; if (master) master.gain.value = m ? 0 : state.volume; }
 export function isMuted() { return state.muted; }
+export function setVolumes(music, sfx) {
+  state.music = music; state.sfx = sfx;
+  if (ctx) { musicBus.gain.value = music; sfxBus.gain.value = sfx; }
+}
 
 // Safari keeps the MP3 encoder delay (~25 ms of silence) at the start: skip to the first audible sample
 function soundStart(buf) {
@@ -118,7 +124,7 @@ function playSample(name, rate = 1) {
   const smp = alts[(Math.random() * alts.length) | 0];
   if (!smp) return false;
   const s = ctx.createBufferSource(); s.buffer = smp.buf; s.playbackRate.value = rate;
-  s.connect(master); s.start(0, smp.at);
+  s.connect(sfxBus); s.start(0, smp.at);
   return true;
 }
 
@@ -158,9 +164,9 @@ function voice({ f0, f1, f2, dur, formants, rr = 0, gain = 0.5, open = [500, 320
     am = ctx.createGain(); am.gain.value = 0.55;
     const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = rr;
     const lg = ctx.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(am.gain);
-    out.connect(am); am.connect(master);
+    out.connect(am); am.connect(sfxBus);
     lfo.start(t); lfo.stop(t + dur + 0.05);
-  } else out.connect(master);
+  } else out.connect(sfxBus);
   osc.start(t); vib.start(t); osc.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
 }
 
@@ -205,7 +211,7 @@ export function growlStart() {
   const am = ctx.createGain(); am.gain.value = 0.55;
   const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 26;
   const lg = ctx.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(am.gain);
-  out.connect(am); am.connect(master);
+  out.connect(am); am.connect(sfxBus);
   osc.start(t); vib.start(t); lfo.start(t);
   const g = { nodes: [osc, vib, lfo], out };
   g.timer = setTimeout(() => { if (growl === g) growlStop(); }, 6000);
@@ -225,7 +231,7 @@ function noise(t, dur, type, freq, q, gain) {
   const s = ctx.createBufferSource(); s.buffer = noiseBuf;
   const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   const g = ctx.createGain(); env(g, t, gain, 0.002, 0.005, dur);
-  s.connect(f); f.connect(g); g.connect(master);
+  s.connect(f); f.connect(g); g.connect(sfxBus);
   s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
 }
 
@@ -233,7 +239,7 @@ function tone(t, type, f0, f1, dur, gain) {
   const o = ctx.createOscillator(); o.type = type;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   const g = ctx.createGain(); env(g, t, gain, 0.005, dur * 0.3, dur);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.02);
 }
 
 export function slap() {
@@ -261,7 +267,7 @@ export function sfx(name) {
       lfo.connect(lg); lg.connect(am.gain);
       const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
       const g = ctx.createGain(); env(g, t, 0.7, 0.03, 0.3, 0.5);
-      o.connect(f); f.connect(am); am.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + 0.55); lfo.stop(t + 0.55);
+      o.connect(f); f.connect(am); am.connect(g); g.connect(sfxBus); o.start(t); lfo.start(t); o.stop(t + 0.55); lfo.stop(t + 0.55);
       break;
     }
     case 'salmon': [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(t + i * 0.07, 'triangle', f, f * 1.02, 0.18, 0.24)); tone(t, 'sine', 220, 440, 0.3, 0.2); break;

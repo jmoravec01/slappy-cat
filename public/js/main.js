@@ -12,6 +12,7 @@ import { store, api, OFFLINE } from './api.js';
 import { solvePow } from './pow.js';
 import { readMotion, writeMotion } from './a11y.js';
 import { setHD } from './pixel.js';
+import { loadSettings, clampVol, shakeLevel, shakeScale, volumeGain } from './settings.js';
 import { tutorialPending, tutorialDone, tutorialSteps, STEP_MS } from './tutorial.js';
 import { bestInputs } from './ghost.js';
 
@@ -21,6 +22,9 @@ let lang = store.d.lang;
 setHD(store.d.hd !== false);
 audio.setMuted(store.d.muted);
 audio.setMusic(store.d.music !== false);
+Object.assign(store.d, loadSettings(store.d));
+function applyVolumes() { audio.setVolumes(volumeGain(store.d.musicVol), volumeGain(store.d.sfxVol)); }
+applyVolumes();
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -72,6 +76,7 @@ if (reduceMotion === null) reduceMotion = matchMedia('(prefers-reduced-motion: r
 function applyMotion() {
   document.documentElement.dataset.motion = reduceMotion ? 'reduced' : 'full';
   game.reduceMotion = reduceMotion;
+  game.shakeScale = shakeScale(store.d.shake, reduceMotion);
 }
 applyMotion();
 
@@ -106,6 +111,7 @@ function applyLang() {
   $('#help-list').innerHTML = STR[lang].helpBody.map((l) => `<li>${l}</li>`).join('');
   game.setLang(lang);
   refreshMenu();
+  renderSettings();
 }
 
 function refreshMenu() {
@@ -134,6 +140,39 @@ function refreshMenu() {
   $('.menu-buttons').classList.toggle('solo', !shopOk);
 }
 
+// ---------------- settings ----------------
+function renderSettings() {
+  for (const [id, key, label] of [['#set-music', 'musicVol', 'musicVol'], ['#set-sfx', 'sfxVol', 'sfxVol']]) {
+    const el = $(id), pct = `${store.d[key]} %`;
+    el.value = store.d[key];
+    el.setAttribute('aria-label', T(label));
+    el.setAttribute('aria-valuetext', pct);
+    $(id + '-val').textContent = pct;
+  }
+  $('#set-shake').setAttribute('aria-label', T('shake'));
+  for (const b of $$('#set-shake [data-shake]')) {
+    const on = b.dataset.shake === store.d.shake;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  }
+  $('#set-shake-note').classList.toggle('hidden', !reduceMotion);
+}
+for (const [id, key] of [['#set-music', 'musicVol'], ['#set-sfx', 'sfxVol']]) {
+  $(id).addEventListener('input', (e) => {
+    audio.initAudio();
+    store.d[key] = clampVol(Number(e.target.value)); store.save();
+    applyVolumes(); renderSettings();
+  });
+}
+$('#set-sfx').addEventListener('change', () => audio.sfx('click')); // hear the new level
+$('#set-shake').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-shake]');
+  if (!b) return;
+  audio.initAudio(); audio.sfx('click');
+  store.d.shake = shakeLevel(b.dataset.shake); store.save();
+  applyMotion(); renderSettings();
+});
+
 // ---------------- screens ----------------
 function show(name) {
   screen = name;
@@ -149,6 +188,7 @@ function show(name) {
   if (name === 'shop') openShop();
   if (name === 'stats') renderStats();
   if (name === 'achievements') openAchievements();
+  if (name === 'settings') { renderSettings(); startDemo(); }
   const first = document.querySelector(`#scr-${name} .btn.primary:not(.hidden)`) || document.querySelector(`#scr-${name} .btn`);
   if (first && !touchMode && name !== 'auth') first.focus({ preventScroll: true });
 }
@@ -582,6 +622,7 @@ ui.addEventListener('click', (e) => {
     case 'back': if (boardReturn === 'results') show('results'); else show(boardReturn === 'play' ? 'menu' : boardReturn || 'menu'); break;
     case 'auth': show('auth'); break;
     case 'help': show('help'); break;
+    case 'settings': show('settings'); break;
     case 'shop': show('shop'); break;
     case 'achievements': show('achievements'); break;
     case 'sound': audio.setMuted(!audio.isMuted()); store.d.muted = audio.isMuted(); store.save(); refreshMenu(); break;
@@ -627,7 +668,7 @@ function releaseSide(side, src) {
 function releaseAll() { for (const s of [...rightHolders]) releaseSide('right', s); }
 
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
+  if (e.target instanceof HTMLInputElement && !(e.target.type === 'range' && e.code === 'Escape')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
   audio.initAudio();
   if (LEFT.has(e.code) || RIGHT.has(e.code)) {

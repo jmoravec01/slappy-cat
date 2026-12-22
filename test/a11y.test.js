@@ -51,8 +51,8 @@ test('the reduced-motion stylesheet hooks exist', () => {
 });
 
 test('screen shake follows the toggle', () => {
-  assert.match(gameSrc, /if \(!this\.reduceMotion\) this\.v\.shake = 12;/, 'death shake');
-  assert.match(gameSrc, /if \(!this\.reduceMotion\) v\.shake = 8;/, 'snap shake');
+  assert.match(gameSrc, /if \(!this\.reduceMotion\) this\.v\.shake = 12 \* this\.shakeScale;/, 'death shake');
+  assert.match(gameSrc, /if \(!this\.reduceMotion\) v\.shake = 8 \* this\.shakeScale;/, 'snap shake');
 });
 
 test('the menu offers the toggle in both languages', () => {
