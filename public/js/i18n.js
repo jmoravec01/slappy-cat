@@ -62,6 +62,8 @@ export const STR = {
     statsRuns: 'Běhů', statsBest: 'Rekord', statsDeaths: 'Úmrtí', statsCompletion: 'Dokončeno',
     statsTotalRuns: 'Celkem běhů', statsTotalDeaths: 'Celkem úmrtí', statsTotalCompleted: 'Celkem dokončeno',
     statsEmpty: 'Zatím žádné běhy. Zahraj první mapu!',
+    share: 'Sdílet', shareLink: 'Kopírovat odkaz na záznam', shareDone: 'Obrázek je připravený.', shareDownloaded: 'Obrázek stažen (PNG).',
+    shareFailed: 'Sdílení se nepovedlo, zkus to znovu.', shareCopied: 'Odkaz na záznam zkopírován.', shareManual: 'Zkopíruj si ho ručně:',
   },
   en: {
     tagline: "Slap the cat's butt. The cat meows. The mouse jumps. Then the cat eats it.",
@@ -126,6 +128,8 @@ export const STR = {
     statsRuns: 'Runs', statsBest: 'Best', statsDeaths: 'Deaths', statsCompletion: 'Completed',
     statsTotalRuns: 'Total runs', statsTotalDeaths: 'Total deaths', statsTotalCompleted: 'Total completed',
     statsEmpty: 'No runs yet. Play your first map!',
+    share: 'Share', shareLink: 'Copy replay link', shareDone: 'Image is ready.', shareDownloaded: 'Image downloaded (PNG).',
+    shareFailed: 'Sharing failed, try again.', shareCopied: 'Replay link copied.', shareManual: 'Copy it by hand:',
   },
 };
 

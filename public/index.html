@@ -110,7 +110,10 @@
     <section id="scr-results" class="screen card hidden">
       <h2 class="result-title" data-t="finished"></h2>
       <div id="result-body"></div>
+      <p class="note" id="share-msg" aria-live="polite"></p>
       <div class="row">
+        <button class="btn" data-act="share" id="btn-share" data-t="share"></button>
+        <button class="btn hidden" data-act="share-link" id="btn-share-link" data-t="shareLink"></button>
         <button class="btn" data-act="retry" data-t="retry"></button>
         <button class="btn" data-act="maps" data-t="maps"></button>
         <button class="btn" data-act="mapboard" data-t="board"></button>

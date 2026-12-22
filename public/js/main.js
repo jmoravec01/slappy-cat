@@ -7,6 +7,7 @@ import { dailyMapId, DAILY_PAY } from '../shared/daily.js';
 import { ACHIEVEMENTS } from '../shared/achievements.js';
 const dailyMap = () => MAPS.find((m) => m.id === dailyMapId(MAPS.map((x) => x.id)));
 import * as audio from './audio.js';
+import { cardLayout, drawCard, measurer, toPng, shareOrDownload, replayUrl, parseReplayParams } from './share.js';
 import { t as tr, STR } from './i18n.js';
 import { store, api, OFFLINE } from './api.js';
 import { solvePow } from './pow.js';
@@ -345,6 +346,7 @@ function retryAfterDeath() {
   show('play'); game.restart();
 }
 
+let lastRun = null; // what the share button needs: map, result, time, new-best flag, replay link (logged-in server best only)
 async function showResults(map, res) {
   if (!res || res.replay) { game.stop(); show('board'); return; }
   res.ticket = curTicket;
@@ -354,6 +356,8 @@ async function showResults(map, res) {
   // save successful run for stats
   if (!res.replay) store.addRun({ mapId: map.id, ...res });
   const prevBest = server.scores[map.id]?.score || 0;
+  lastRun = { map, res, ts: Date.now(), newBest: improvedLocal || res.score > prevBest, link: null };
+  $('#btn-share-link').classList.add('hidden'); $('#share-msg').textContent = '';
   const tot = (k) => map.items.filter((i) => (i.kind || 'cheese') === k).length;
   const lines = [
     [T('cheese'), `${res.cheese}/${tot('cheese')} × 100`],
@@ -385,6 +389,8 @@ async function showResults(map, res) {
         ACHIEVEMENTS.filter((a) => r.achievements?.includes(a.id)).map((a) => ` · 🏆 ${a.name[lang]} +${a.reward} 🐟`).join('');
       if (store.d.shop && r.wallet != null) { store.d.shop.balance = r.wallet; store.save(); }
       if (r.improved) { $('#res-flag').textContent = T('newBest'); if (!improvedLocal) game.celebrate(); }
+      // the server now stores this run as the player's best for the map, so the replay link shows this run
+      if (r.improved && lastRun?.res === res) { lastRun.link = replayUrl(location.origin + location.pathname, map.id, store.d.user.name); $('#btn-share-link').classList.remove('hidden'); }
     }
   } catch (e) {
     $('#res-status').textContent = e.code === 'network' ? T('saveFailed') : T('err_' + e.code);
@@ -636,6 +642,8 @@ ui.addEventListener('click', (e) => {
       // local bests belong to the account that is logging out (they're on the server already)
       api.logout().catch(() => {}); applyShop(null); store.d.token = null; store.d.user = null; store.d.bests = {}; store.d.synced = {};
       server = { scores: {}, total: null }; store.save(); show('menu'); break;
+    case 'share': shareRun(); break;
+    case 'share-link': copyReplayLink(); break;
     case 'retry': if (screen === 'over') { show('play'); game.restart(); } else if (current) playMap(current); break;
     case 'next': {
       const i = MAPS.findIndex((m) => m.id === current?.id);
@@ -751,6 +759,46 @@ window.addEventListener('blur', () => { releaseAll(); if (screen === 'play' && g
   if (!MAPS.length) { $('#who').textContent = T('bootFail'); $('[data-act=maps]').disabled = true; return; }
   show('menu');
   syncWithServer();
+  const rp = parseReplayParams(location.search);
+  if (rp) openSharedReplay(rp);
 })();
+
+// ---------------- share a run (image card + replay link) ----------------
+async function shareRun() {
+  const run = lastRun; if (!run) return;
+  const msg = $('#share-msg'), btn = $('#btn-share');
+  btn.disabled = true; msg.textContent = '';
+  try {
+    await document.fonts.load('96px "Pixelify Sans"').catch(() => {});
+    const canvas = document.createElement('canvas');
+    const layout = cardLayout({
+      lang, mapId: run.map.id, mapName: run.map.name[lang], score: run.res.score,
+      best: Math.max(bestOf(run.map.id), run.res.score), ts: run.ts, newBest: run.newBest,
+      catHex: (SKIN.cat || SKIN_BY_ID.get(DEFAULT.cat)).hex, measure: measurer(canvas),
+    });
+    const blob = await toPng(drawCard(canvas, layout));
+    const text = `${run.map.name[lang]}: ${fmt(run.res.score)}` + (run.link ? `\n${run.link}` : '');
+    const how = await shareOrDownload(blob, { title: 'Slappy Cat', text });
+    msg.textContent = how === 'downloaded' ? T('shareDownloaded') : how === 'shared' ? T('shareDone') : '';
+  } catch { msg.textContent = T('shareFailed'); }
+  finally { btn.disabled = false; }
+}
+async function copyReplayLink() {
+  const link = lastRun?.link; if (!link) return;
+  const msg = $('#share-msg');
+  try { await navigator.clipboard.writeText(link); msg.textContent = T('shareCopied'); }
+  catch { msg.textContent = `${T('shareManual')} ${link}`; }
+}
+// opens a shared link: the stored best replay of that player on that map, same path as the leaderboard watch button
+async function openSharedReplay({ mapId, name }) {
+  const map = MAPS.find((m) => m.id === mapId);
+  if (!map) return;
+  try {
+    const r = await api.replay(map.id, name);
+    current = map; boardReturn = 'menu';
+    game.load(map, { replay: r.inputs, replayName: `${r.name} · ${fmt(r.score)}` });
+    show('play');
+  } catch (ex) { $('#who').textContent = T('err_' + (ex.code || 'network')); }
+}
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
