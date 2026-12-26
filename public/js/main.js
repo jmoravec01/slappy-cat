@@ -16,6 +16,7 @@ import { setHD } from './pixel.js';
 import { loadSettings, clampVol, shakeLevel, shakeScale, volumeGain } from './settings.js';
 import { tutorialPending, tutorialDone, tutorialSteps, STEP_MS } from './tutorial.js';
 import { bestInputs } from './ghost.js';
+import { summarize } from './stats.js';
 
 store.load();
 if (!store.d.lang) store.d.lang = /^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en';
@@ -138,7 +139,6 @@ function refreshMenu() {
   const shopOk = !OFFLINE && !!store.d.user; // the market is for logged-in players
   $('#btn-shop').classList.toggle('hidden', !shopOk);
   $('#btn-achievements').classList.toggle('hidden', !shopOk); // kept on the server, so for logged-in players too
-  $('.menu-buttons').classList.toggle('solo', !shopOk);
 }
 
 // ---------------- settings ----------------
@@ -229,22 +229,7 @@ function renderStats() {
     $('#stats-sum').textContent = '';
     return;
   }
-  // per-map stats
-  let totalRuns = 0, totalDeaths = 0, totalCompleted = 0;
-  const byMap = {};
-  for (const r of runs) {
-    if (!byMap[r.mapId]) byMap[r.mapId] = { runs: 0, deaths: 0, completed: 0, best: 0 };
-    byMap[r.mapId].runs++;
-    totalRuns++;
-    if (r.finished) {
-      byMap[r.mapId].completed++;
-      totalCompleted++;
-      if (r.score > byMap[r.mapId].best) byMap[r.mapId].best = r.score;
-    } else {
-      byMap[r.mapId].deaths++;
-      totalDeaths++;
-    }
-  }
+  const { byMap, total } = summarize(runs);
   // build grid grouped by world
   let html = '';
   let worldName = null;
@@ -266,7 +251,7 @@ function renderStats() {
     </div>`;
   }
   $('#stats-grid').innerHTML = html;
-  $('#stats-sum').textContent = `${T('statsTotalRuns')}: ${fmt(totalRuns)} · ${T('statsTotalDeaths')}: ${fmt(totalDeaths)} · ${T('statsTotalCompleted')}: ${fmt(totalCompleted)}`;
+  $('#stats-sum').textContent = `${T('statsTotalRuns')}: ${fmt(total.runs)} · ${T('statsTotalDeaths')}: ${fmt(total.deaths)} · ${T('statsTotalCompleted')}: ${fmt(total.completed)}`;
 }
 
 // ---------------- achievements ----------------
@@ -338,7 +323,7 @@ function showGameOver(info) {
   overAt = performance.now();
   rightHolders.clear();
   // save death run for stats
-  if (info.res && !info.res.replay) store.addRun({ mapId: current.id, ...info.res });
+  if (info.res && !info.res.replay) store.addRun({ mapId: current.id, finished: false, score: info.res.score });
   show('over');
 }
 function retryAfterDeath() {
@@ -354,7 +339,7 @@ async function showResults(map, res) {
   fetchTicket(map.id); // the next run needs a fresh one
   const improvedLocal = store.offer(map.id, res);
   // save successful run for stats
-  if (!res.replay) store.addRun({ mapId: map.id, ...res });
+  if (!res.replay) store.addRun({ mapId: map.id, finished: true, score: res.score });
   const prevBest = server.scores[map.id]?.score || 0;
   lastRun = { map, res, ts: Date.now(), newBest: improvedLocal || res.score > prevBest, link: null };
   $('#btn-share-link').classList.add('hidden'); $('#share-msg').textContent = '';
@@ -631,6 +616,7 @@ ui.addEventListener('click', (e) => {
     case 'settings': show('settings'); break;
     case 'shop': show('shop'); break;
     case 'achievements': show('achievements'); break;
+    case 'stats': show('stats'); break;
     case 'sound': audio.setMuted(!audio.isMuted()); store.d.muted = audio.isMuted(); store.save(); refreshMenu(); break;
     case 'lang': lang = lang === 'cs' ? 'en' : 'cs'; store.d.lang = lang; store.save(); applyLang(); break;
     case 'music': audio.setMusic(!audio.musicOn()); store.d.music = audio.musicOn(); store.save(); refreshMenu(); break;

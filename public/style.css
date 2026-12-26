@@ -73,7 +73,6 @@ h2 { margin: 0; font-weight: normal; font-size: 28px; }
 .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0 20px; }
 .menu-buttons .big { grid-column: 1 / -1; justify-self: center; }
 .menu-buttons .wide { grid-column: 1 / -1; }
-.menu-buttons.solo [data-act=help] { grid-column: 1 / -1; justify-self: center; }
 .who { margin: 8px 0 2px; font-size: 14px; color: #555; min-height: 22px; }
 .menu-foot { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: center; }
 .menu-foot .link { font-size: 14px; }
@@ -308,4 +307,11 @@ kbd { display: inline-block; border: var(--px) solid var(--ink); padding: 0 6px;
   .shop-grid { grid-template-columns: repeat(4, 1fr); }
   .setting { grid-template-columns: 1fr auto; }
   .setting input[type="range"], .seg { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* the rotate hint sits on top of the full-screen menus: keep their headers below it */
+@media (orientation: portrait) and (max-width: 768px) and (pointer: coarse) {
+  #ui .screen { padding-top: calc(44px + env(safe-area-inset-top)); }
+  #ui .icon-btn { top: calc(48px + env(safe-area-inset-top)); }
+  #rotate { background: var(--paper); } /* dark letterbox behind it while playing */
 }
