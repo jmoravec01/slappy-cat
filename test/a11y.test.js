@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readMotion, writeMotion, MOTION_KEY } from '../public/js/a11y.js';
+import { readMotion, writeMotion, sideAt, mirrorSides, MOTION_KEY } from '../public/js/a11y.js';
 
 // --- WCAG 2.x contrast maths (no dependencies) --------------------------------
 const channel = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -74,4 +74,26 @@ test('the reduced-motion preference is read and written under its key', () => {
   assert.equal(writeMotion(storage, false), false);
   assert.equal(storage.getItem(MOTION_KEY), '0');
   assert.equal(readMotion(storage), false, 'an explicit off survives a reload');
+});
+
+test('left-hand swap mirrors the touch halves', () => {
+  assert.equal(sideAt(10, 960, false), 'left');
+  assert.equal(sideAt(900, 960, false), 'right');
+  assert.equal(sideAt(10, 960, true), 'right');
+  assert.equal(sideAt(900, 960, true), 'left');
+});
+
+test('a landscape touch screen gets the 48 px targets too', () => {
+  assert.match(css, /@media \(max-width: 768px\), \(pointer: coarse\) \{\s*\.btn/);
+});
+
+test('every screen is named by its heading', () => {
+  const sections = [...html.matchAll(/<section id="scr-\w+" aria-labelledby="([\w-]+)"/g)];
+  assert.equal(sections.length, html.match(/<section /g).length);
+  for (const [, ref] of sections) assert.ok(new RegExp(`<h[12] id="${ref}"`).test(html), ref);
+});
+
+test('left-hand swap also mirrors the sign wording on map 1', () => {
+  assert.equal(mirrorSides('Drž pravou (drž prst vpravo) = PODLEZ'), 'Drž levou (drž prst vlevo) = PODLEZ');
+  assert.equal(mirrorSides('Slap left (tap left) = JUMP'), 'Slap right (tap right) = JUMP');
 });

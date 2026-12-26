@@ -1,5 +1,11 @@
 // Reduced-motion preference: one boolean under its own localStorage key, so it
 // survives map/rule changes and is a plain, testable read/write (no DOM here).
+// which cheek a canvas x belongs to; left-handed players can mirror the touch halves
+export const sideAt = (x, width, swap) => ((x < width / 2) !== !!swap ? 'left' : 'right');
+
+const MIRROR = { levou: 'pravou', pravou: 'levou', vlevo: 'vpravo', vpravo: 'vlevo', left: 'right', right: 'left', Left: 'Right', Right: 'Left' };
+export const mirrorSides = (s) => s.replace(/levou|pravou|vlevo|vpravo|left|right|Left|Right/g, (w) => MIRROR[w]);
+
 export const MOTION_KEY = 'slappy.motion';
 
 // storage: anything with getItem/setItem (localStorage in the browser, a stub in tests).

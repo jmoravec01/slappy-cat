@@ -12,14 +12,14 @@ export function tutorialDone(storage) {
   try { storage.setItem(TUTORIAL_KEY, '1'); } catch { /* private mode */ }
 }
 
-// [headline, sub] per prompt; `touch` picks tap wording over keys
-export function tutorialSteps(lang, touch) {
-  const cs = lang !== 'en';
+// [headline, sub] per prompt; `touch` picks tap wording over keys, `swap` mirrors the touch halves
+export function tutorialSteps(lang, touch, swap = false) {
+  const cs = lang !== 'en', m = touch && swap;
   return [
-    cs ? ['Vlevo = skok', touch ? 'ťukni vlevo, ve vzduchu znovu = dvojskok' : 'A / ←, ve vzduchu znovu = dvojskok']
-       : ['Left = jump', touch ? 'tap left, again in the air = double jump' : 'A / ←, again in the air = double jump'],
-    cs ? ['Vpravo = přikrčit', touch ? 'drž prst vpravo' : 'drž D / →']
-       : ['Right = duck', touch ? 'hold a finger on the right' : 'hold D / →'],
+    cs ? [m ? 'Vpravo = skok' : 'Vlevo = skok', touch ? `ťukni ${m ? 'vpravo' : 'vlevo'}, ve vzduchu znovu = dvojskok` : 'A / ←, ve vzduchu znovu = dvojskok']
+       : [m ? 'Right = jump' : 'Left = jump', touch ? `tap ${m ? 'right' : 'left'}, again in the air = double jump` : 'A / ←, again in the air = double jump'],
+    cs ? [m ? 'Vlevo = přikrčit' : 'Vpravo = přikrčit', touch ? `drž prst ${m ? 'vlevo' : 'vpravo'}` : 'drž D / →']
+       : [m ? 'Left = duck' : 'Right = duck', touch ? `hold a finger on the ${m ? 'left' : 'right'}` : 'hold D / →'],
     cs ? ['Na bedny shora!', 'ze strany = konec. Seber sýr a lososy']
        : ['Land on crates!', 'from the side = game over. Grab cheese and salmon'],
   ];

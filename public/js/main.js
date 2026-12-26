@@ -11,7 +11,7 @@ import { cardLayout, drawCard, measurer, toPng, shareOrDownload, replayUrl, pars
 import { t as tr, STR } from './i18n.js';
 import { store, api, OFFLINE } from './api.js';
 import { solvePow } from './pow.js';
-import { readMotion, writeMotion } from './a11y.js';
+import { readMotion, writeMotion, sideAt } from './a11y.js';
 import { setHD } from './pixel.js';
 import { loadSettings, clampVol, shakeLevel, shakeScale, volumeGain } from './settings.js';
 import { tutorialPending, tutorialDone, tutorialSteps, STEP_MS } from './tutorial.js';
@@ -82,6 +82,14 @@ function applyMotion() {
 }
 applyMotion();
 
+// high contrast and left-hand swap (settings screen); contrast follows the OS until chosen
+if (store.d.contrast === undefined && matchMedia('(prefers-contrast: more)').matches) store.d.contrast = true;
+function applyAccess() {
+  document.documentElement.dataset.contrast = store.d.contrast ? 'high' : 'normal';
+  game.v.swap = !!store.d.swap;
+}
+applyAccess();
+
 // ---------------- layout ----------------
 let uiZoom = 1;
 let dprCap = 2, capLocked = false, raisedAt = -1e9; // resolution cap, moved by game.watchFrame
@@ -110,6 +118,7 @@ fit();
 function applyLang() {
   document.documentElement.lang = lang;
   for (const el of $$('[data-t]')) el.textContent = T(el.dataset.t);
+  for (const el of $$('[data-label]')) el.setAttribute('aria-label', T(el.dataset.label));
   $('#help-list').innerHTML = STR[lang].helpBody.map((l) => `<li>${l}</li>`).join('');
   game.setLang(lang);
   refreshMenu();
@@ -157,7 +166,18 @@ function renderSettings() {
     b.setAttribute('aria-pressed', on);
   }
   $('#set-shake-note').classList.toggle('hidden', !reduceMotion);
+  for (const b of $$('[data-toggle]')) {
+    const on = !!store.d[b.dataset.toggle];
+    b.textContent = on ? T('on') : T('off');
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  }
 }
+for (const b of $$('[data-toggle]')) b.addEventListener('click', () => {
+  audio.initAudio(); audio.sfx('click');
+  store.d[b.dataset.toggle] = !store.d[b.dataset.toggle]; store.save();
+  applyAccess(); renderSettings();
+});
 for (const [id, key] of [['#set-music', 'musicVol'], ['#set-sfx', 'sfxVol']]) {
   $(id).addEventListener('input', (e) => {
     audio.initAudio();
@@ -291,7 +311,7 @@ function runTutorial() {
   if (!current || !tutorialPending(localStorage, current.id)) return;
   tutorialDone(localStorage);
   const id = current.id;
-  tutorialSteps(lang, touchMode).forEach(([a, b], i) => tutTimers.push(setTimeout(() => {
+  tutorialSteps(lang, touchMode, store.d.swap).forEach(([a, b], i) => tutTimers.push(setTimeout(() => {
     if (current && current.id === id && screen === 'play' && game.mode === 'play') game.banner(a, b, STEP_MS - 200, 44);
   }, 600 + i * STEP_MS)));
 }
@@ -321,6 +341,8 @@ function showGameOver(info) {
     <div><span>${esc(T('bestProgress'))}</span><span>${pct(info.best)}</span></div>
     <div><span>${esc(T('attempts'))}</span><span>${info.attempt}</span></div></div>`;
   overAt = performance.now();
+  $('#over-hint').dataset.t = touchMode ? 'retryHintTouch' : 'retryHint';
+  $('#over-hint').textContent = T($('#over-hint').dataset.t);
   rightHolders.clear();
   // save death run for stats
   if (info.res && !info.res.replay) store.addRun({ mapId: current.id, finished: false, score: info.res.score });
@@ -383,10 +405,14 @@ async function showResults(map, res) {
 }
 
 // ---------------- leaderboard ----------------
+// the active tab is only a colour for sighted users: say it too
+function markTabs(sel) { for (const b of $$(sel)) b.setAttribute('aria-pressed', String(b.classList.contains('active'))); }
 function renderTabs() {
-  $('#board-tabs').innerHTML = `<button class="tab${boardSel === 'total' ? ' active' : ''}" data-board="total">🏆 ${T('totalBoard')}</button>` + (OFFLINE ? '' : `<button class="tab${boardSel === 'daily' ? ' active' : ''}" data-board="daily">📅</button>` +
-    `<button class="tab${boardSel === 'weekly' ? ' active' : ''}" data-board="weekly" title="${esc(T('weeklyBoard'))}">🗓</button>`) +
-    MAPS.map((m) => `<button class="tab${String(boardSel) === String(m.id) ? ' active' : ''}" data-board="${m.id}" title="${esc(m.name[lang])}">${m.id}</button>`).join('');
+  $('#board-tabs').setAttribute('role', 'group');
+  $('#board-tabs').innerHTML = `<button class="tab${boardSel === 'total' ? ' active' : ''}" data-board="total">🏆 ${T('totalBoard')}</button>` + (OFFLINE ? '' : `<button class="tab${boardSel === 'daily' ? ' active' : ''}" data-board="daily" aria-label="${esc(T('dailyMap'))}">📅</button>` +
+    `<button class="tab${boardSel === 'weekly' ? ' active' : ''}" data-board="weekly" title="${esc(T('weeklyBoard'))}" aria-label="${esc(T('weeklyBoard'))}">🗓</button>`) +
+    MAPS.map((m) => `<button class="tab${String(boardSel) === String(m.id) ? ' active' : ''}" data-board="${m.id}" title="${esc(m.name[lang])}" aria-label="${m.id}. ${esc(m.name[lang])}">${m.id}</button>`).join('');
+  markTabs('#board-tabs .tab');
 }
 $('#board-rows').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-watch]');
@@ -459,6 +485,7 @@ function setAuthTab(tab) {
   $('#row-pass2').classList.toggle('hidden', tab !== 'register');
   $('#f-pass').autocomplete = tab === 'register' ? 'new-password' : 'current-password';
   $('#auth-submit').textContent = T(tab === 'register' ? 'register' : 'login');
+  markTabs('#auth-out .tab');
   $('#auth-err').textContent = '';
   validateAuth();
 }
@@ -552,6 +579,7 @@ function renderShop() {
   const sh = store.d.shop || { balance: 0, owned: [], cat: 'cat:ginger', mouse: 'mouse:mouse-grey' };
   $('#shop-sum').textContent = T('shopBalance', { n: sh.balance });
   for (const t of $$('#shop-tabs .tab')) t.classList.toggle('active', t.dataset.kind === shopKind);
+  markTabs('#shop-tabs .tab');
   const worn = SKIN_BY_ID.has(sh[shopKind]) ? sh[shopKind] : DEFAULT[shopKind]; // cached shop may name a removed skin
   if (!shopSel || SKIN_BY_ID.get(shopSel)?.kind !== shopKind) shopSel = worn;
   const owns = (s) => s.price === 0 || sh.owned.includes(s.id);
@@ -560,7 +588,7 @@ function renderShop() {
     const g = s.mix ? s.mix.pat : 'solid', head = g !== group ? `<h3 class="shop-group">${esc(g === 'solid' ? T('shopSolid') : `${T('shopMix')}: ${PATTERNS[g][lang]}`)}</h3>` : '';
     group = g;
     const bg = s.mix ? `linear-gradient(135deg, ${s.hex} 50%, ${s.mix.hex} 50%)` : s.hex; // a mix shows both colours
-    return head + `<button class="sw${owns(s) ? ' own' : ''}${s.id === worn ? ' on' : ''}${s.id === shopSel ? ' sel' : ''}" data-skin="${s.id}" title="${esc(s.name[lang])}" aria-label="${esc(s.name[lang])}">` +
+    return head + `<button class="sw${owns(s) ? ' own' : ''}${s.id === worn ? ' on' : ''}${s.id === shopSel ? ' sel' : ''}" data-skin="${s.id}" aria-pressed="${s.id === shopSel}" title="${esc(s.name[lang])}" aria-label="${esc(s.name[lang])}">` +
       `<i style="background:${bg}"></i>${s.id === worn ? '✔' : owns(s) ? '' : s.price + '🐟'}</button>`;
   }).join('');
   const s = SKIN_BY_ID.get(shopSel), btn = $('#shop-act');
@@ -637,6 +665,7 @@ ui.addEventListener('click', (e) => {
       break;
     }
     case 'resume': show('play'); game.resume(); break;
+    case 'install': installApp(); break;
   }
 });
 $('#btn-pause').addEventListener('click', () => doPause());
@@ -691,7 +720,7 @@ canvas.addEventListener('pointerdown', (e) => {
   audio.initAudio();
   const r = canvas.getBoundingClientRect();
   const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H;
-  const side = x < W / 2 ? 'left' : 'right';
+  const side = sideAt(x, W, store.d.swap && e.pointerType === 'touch');
   // in game the whole half of the screen is the cheek; on menus only the butt itself
   if (screen === 'play' || (y > 380 && Math.abs(x - W / 2) < 120)) {
     e.preventDefault();
@@ -704,7 +733,7 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.ad
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => audio.initAudio(), { passive: true, capture: true });
 if (matchMedia('(pointer: coarse)').matches) touchMode = true;
 // iOS: no long-press magnifier / callout
-canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => { if (e.target === canvas) e.preventDefault(); });
 
@@ -728,7 +757,7 @@ function pollPads() {
 }
 window.addEventListener('gamepadconnected', () => { if (!padPrev.size) pollPads(); padPrev.set(-1, {}); });
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); if (screen === 'play') doPause(); } });
+document.addEventListener('visibilitychange', () => { audio.setHidden(document.hidden); if (document.hidden) { releaseAll(); if (screen === 'play') doPause(); } });
 window.addEventListener('blur', () => { releaseAll(); if (screen === 'play' && game.mode === 'play') doPause(); });
 
 // ---------------- boot ----------------
@@ -785,6 +814,16 @@ async function openSharedReplay({ mapId, name }) {
     game.load(map, { replay: r.inputs, replayName: `${r.name} · ${fmt(r.score)}` });
     show('play');
   } catch (ex) { $('#who').textContent = T('err_' + (ex.code || 'network')); }
+}
+
+// install as an app: the browser offers it (https only); the menu link appears when it does
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('#btn-install').classList.remove('hidden'); });
+window.addEventListener('appinstalled', () => { installPrompt = null; $('#btn-install').classList.add('hidden'); });
+async function installApp() {
+  const p = installPrompt; if (!p) return;
+  installPrompt = null; $('#btn-install').classList.add('hidden'); // a prompt can only be used once
+  try { await p.prompt(); } catch { /* dismissed */ }
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -234,13 +234,13 @@ export class Game {
       this.fx({ kind: 'text', x: e.x, y: e.y - 18, vy: -0.05, text: this.t('LOSOS! +1000', 'SALMON! +1000'), color: '#e2574c', life: 1200, size: 34 });
       for (let i = 0; i < 12; i++) this.fx({ kind: 'star', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.9) * 0.4, life: 700, r: 6, seed: i, color: i % 2 ? '#ff8c69' : '#ffd23f' });
       this.v.catSay = { text: this.t('LOSOS!!', 'SALMON!!'), color: '#e2574c', at: now };
-      if (!quiet) spawnFx('burst', e.x, e.y, { palette: ['#2a0a08', '#5c1a10', '#9a3420', '#d9503a', '#ff8c69', '#ffb39a', '#ffe0d4', '#ffffff'] });
+      if (!quiet) this.oneShot('burst', e.x, e.y, { palette: ['#2a0a08', '#5c1a10', '#9a3420', '#d9503a', '#ff8c69', '#ffb39a', '#ffe0d4', '#ffffff'] });
     } else if (e.t === 'item' && e.idx === this.v.goldIdx) {
       if (!quiet) { audio.sfx('gold'); audio.sfx('salmon'); }
       this.fx({ kind: 'text', x: e.x, y: e.y - 16, vy: -0.04, text: this.t('ZLATÁ RYBKA! 🐟 +10', 'GOLDFISH! 🐟 +10'), color: '#e08a00', life: 1600, size: 34 });
       for (let i = 0; i < 16; i++) this.fx({ kind: 'star', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.9) * 0.45, life: 900, r: 7, seed: i, color: i % 2 ? '#ffd23f' : '#fff6b0' });
       this.v.catSay = { text: this.t('ZLATÁ!!', 'GOLD!!'), color: '#e08a00', at: now };
-      if (!quiet) spawnFx('burst', e.x, e.y, { palette: ['#2a1405', '#5c3008', '#9a5a0e', '#d48e18', '#f5b92c', '#ffde5e', '#fff4bc', '#ffffff'] });
+      if (!quiet) this.oneShot('burst', e.x, e.y, { palette: ['#2a1405', '#5c3008', '#9a5a0e', '#d48e18', '#f5b92c', '#ffde5e', '#fff4bc', '#ffffff'] });
     } else if (e.t === 'item' && e.bonus) {
       if (!quiet) audio.sfx('salmon');
       this.fx({ kind: 'text', x: e.x, y: e.y - 14, vy: -0.05, text: this.t('BONUS 🐟 +1', 'BONUS 🐟 +1'), color: '#2a7de1', life: 1100, size: 28 });
@@ -265,8 +265,8 @@ export class Game {
       if (this.haptics !== false) navigator.vibrate?.([40, 30, 60]);
       if (!this.reduceMotion) this.v.shake = 12 * this.shakeScale;
       this.v.mouse.dead = true;
-      spawnFx('crit', this.sim.x + 15, this.sim.by - 12);
-      spawnFx('poof', this.sim.x + 15, this.sim.by);
+      this.oneShot('crit', this.sim.x + 15, this.sim.by - 12);
+      this.oneShot('poof', this.sim.x + 15, this.sim.by);
       for (let i = 0; i < 10; i++) this.fx({ kind: 'star', x: this.sim.x + 15, y: this.sim.by - 12, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.7) * 0.5, life: 650, r: 6, seed: i });
       const msgs = this.t(['Au!', 'Pííp!', 'Jejda!', 'Kňuk!'], ['Ouch!', 'Squeak!', 'Oops!', 'Eek!']);
       this.fx({ kind: 'text', x: this.sim.x + 15, y: this.sim.by - 60, vy: -0.03, text: msgs[this.attempt % msgs.length], color: '#e2574c', life: 800, size: 34 });
@@ -300,11 +300,15 @@ export class Game {
       this.v.end = { trap: 0 };
       this.endState = { mouseX: this.sim.x, snapped: false, jumped: false, chomps: 0, burped: false, done: false };
       this.banner(this.t('CÍL!', 'FINISH!'), null, 1100, 72, '#2a9d4b');
-      spawnFx('confetti', W / 2, G, {}, true);
+      this.oneShot('confetti', W / 2, G, {}, true);
     }
   }
 
+  // pixelfx bursts, flashes and confetti are decoration: reduce motion skips them
+  oneShot(...args) { if (!this.reduceMotion) spawnFx(...args); }
+
   celebrate() {
+    if (this.reduceMotion) return;
     const colors = ['#ffd23f', '#e2574c', '#2a7de1', '#7bc142', '#7b4dd6', '#f39c34'];
     for (let i = 0; i < 46; i++) {
       this.fx({ kind: 'star', screen: true, x: Math.random() * W, y: -10 - Math.random() * 120, vx: (Math.random() - 0.5) * 0.15, vy: 0.05 + Math.random() * 0.15, life: 2600, r: 5 + Math.random() * 6, seed: i, color: colors[i % colors.length] });
@@ -332,7 +336,7 @@ export class Game {
       v.mouse.x = es.mouseX; v.mouse.by = Math.min(G, v.mouse.by + 0.4 * dt); v.mouse.duck = false; v.mouse.air = v.mouse.by < G;
     } else if (!es.snapped) {
       es.snapped = true; es.snapAt = now; audio.sfx('snap'); if (!this.reduceMotion) v.shake = 8 * this.shakeScale; v.mouse.dead = true;
-      spawnFx('thud', stopX + 20, G - 4);
+      this.oneShot('thud', stopX + 20, G - 4);
       for (let i = 0; i < 6; i++) this.fx({ kind: 'star', x: stopX + 20, y: G - 30, vx: (Math.random() - 0.5) * 0.5, vy: -Math.random() * 0.4, life: 600, r: 6, seed: i });
     }
     if (es.snapped) {
@@ -406,6 +410,7 @@ export class Game {
       if (p.kind === 'star') p.vy += (p.screen ? 0.0001 : 0.0008) * dt;
       if (p.age > p.life) v.fx.splice(i, 1);
     }
+    v.still = this.reduceMotion;
     v.touch = this.hooks.isTouch && this.hooks.isTouch();
     this.ctx.setTransform(this.canvas.width / W, 0, 0, this.canvas.height / 540, 0, 0);
     render(this.ctx, v, now);

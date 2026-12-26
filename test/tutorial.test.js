@@ -28,3 +28,8 @@ test('the module is wired into main.js and the offline shell', () => {
   assert.match(readFileSync(new URL('../public/js/main.js', import.meta.url), 'utf8'), /tutorialPending/);
   assert.match(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), /js\/tutorial\.js/);
 });
+
+test('left-hand swap mirrors the touch wording only', () => {
+  assert.match(tutorialSteps('en', true, true)[0].join(' '), /Right = jump tap right/);
+  assert.match(tutorialSteps('en', false, true)[0][0], /Left = jump/);
+});

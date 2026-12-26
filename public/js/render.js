@@ -10,6 +10,7 @@ import * as POW from '../vendor/pixelfx/fx/explosions/cartoon-pow.js';
 import * as BURST from '../vendor/pixelfx/fx/pickups/collect-burst.js';
 import * as POOF from '../vendor/pixelfx/fx/spawn/poof.js';
 import * as CRIT from '../vendor/pixelfx/fx/impacts/crit-hit.js';
+import { mirrorSides } from './a11y.js';
 import * as CONFETTI from '../vendor/pixelfx/fx/ui/confetti.js';
 import * as THUD from '../vendor/pixelfx/fx/impacts/blunt-hit.js';
 
@@ -354,11 +355,12 @@ export function drawSalmon(ctx, x, y, seed, t, scl = 1) {
   }
 }
 
-function drawSign(sg, lang, camX, touch) {
+function drawSign(sg, lang, camX, touch, swap) {
   const x = sg.x - camX;
   if (x < -300 || x > W + 300) return;
   let str = sg[lang] || sg.cs;
   if (touch) for (const [a, b] of TOUCH_SIGNS[lang] || []) str = str.replace(a, b);
+  if (touch && swap) str = mirrorSides(str);
   const SPEED = { '>>>': ['RYCHLE! >>>', 'FAST! >>>'], '<<': ['<< POMALU', '<< SLOW'], '=': ['NORMÁLNÍ RYCHLOST', 'NORMAL SPEED'] };
   if (SPEED[str]) str = SPEED[str][lang === 'cs' ? 0 : 1];
   const w = Math.max(50, textWidth(str, textScale(20)) / K + 28);
@@ -654,11 +656,11 @@ function hudPanel(v, now) {
   if (v.leap) cushion(W / 2, VIEW_H + 150);
   else drawButt(0, W / 2, VIEW_H + 110, v.butt, now, L);
   // controls hints next to the cheeks
-  const touch = v.touch;
-  keycap(W / 2 - 158, VIEW_H + 116, touch ? (L === 'cs' ? '← ťuk' : '← tap') : 'A / ←');
-  text(0, L === 'cs' ? 'SKOK ↑' : 'JUMP ↑', W / 2 - 158, VIEW_H + 154, 20, '#2a7de1', 'center', '#fff');
-  keycap(W / 2 + 158, VIEW_H + 116, touch ? (L === 'cs' ? 'drž →' : 'hold →') : 'D / →');
-  text(0, L === 'cs' ? 'DRŽ = PODLEZ ↓' : 'HOLD = DUCK ↓', W / 2 + 158, VIEW_H + 154, 18, '#e2574c', 'center', '#fff');
+  const touch = v.touch, k = touch && v.swap ? -1 : 1; // left-hand swap mirrors the touch hints
+  keycap(W / 2 - 158 * k, VIEW_H + 116, touch ? (L === 'cs' ? (k < 0 ? 'ťuk →' : '← ťuk') : (k < 0 ? 'tap →' : '← tap')) : 'A / ←');
+  text(0, L === 'cs' ? 'SKOK ↑' : 'JUMP ↑', W / 2 - 158 * k, VIEW_H + 154, 20, '#2a7de1', 'center', '#fff');
+  keycap(W / 2 + 158 * k, VIEW_H + 116, touch ? (L === 'cs' ? (k < 0 ? '← drž' : 'drž →') : (k < 0 ? '← hold' : 'hold →')) : 'D / →');
+  text(0, L === 'cs' ? 'DRŽ = PODLEZ ↓' : 'HOLD = DUCK ↓', W / 2 + 158 * k, VIEW_H + 154, 18, '#e2574c', 'center', '#fff');
 
   // left: map + progress
   if (v.map) {
@@ -676,7 +678,7 @@ function hudPanel(v, now) {
   if (v.sim) {
     const sc = v.score || 0;
     if (sc !== lastScore) { if (sc > lastScore) scoreAt = now; lastScore = sc; }
-    const pop = Math.max(0, 1 - (now - scoreAt) / 260), big = 40 + Math.round(pop * 12);
+    const pop = Math.max(0, 1 - (now - scoreAt) / 260), big = 40 + (v.still ? 0 : Math.round(pop * 12));
     text(0, String(sc), W - 40, VIEW_H + 56, big, pop > 0 ? '#c99a00' : INK, 'right');
     drawCheese(0, W - 262, VIEW_H + 100, false, 1, 0, 0.9);
     text(0, `× ${v.sim.cheese}`, W - 240, VIEW_H + 102, 20, INK, 'left');
@@ -703,7 +705,8 @@ export function render(ctx, v, now) {
   if (v.map) {
     const map = v.map;
     drawGround(map, th, camX);
-    for (const sg of map.signs || []) drawSign(sg, v.lang, camX, v.touch);
+    // a banner (start prompt, tutorial) sits where the signs stand: hide them until it is gone
+    if (!(v.banner && now - v.banner.at < v.banner.life)) for (const sg of map.signs || []) drawSign(sg, v.lang, camX, v.touch, v.swap);
     for (const o of map.solids) drawSolid(o, th, camX);
     for (const s of map.spikes) drawSpike(s, th, camX);
     map.items.forEach((it, i) => {
@@ -785,7 +788,7 @@ export function render(ctx, v, now) {
   if (v.banner) {
     const age = now - v.banner.at;
     if (age < v.banner.life) {
-      const s = age < 120 ? 0.5 + (age / 120) * 0.5 : 1;
+      const s = !v.still && age < 120 ? 0.5 + (age / 120) * 0.5 : 1;
       save(); translate(W / 2, 150); scale(s, s);
       text(0, v.banner.text, 0, 0, v.banner.size || 64, v.banner.color || INK, 'center', '#fff');
       if (v.banner.sub) text(0, v.banner.sub, 0, 52, 26, INK, 'center', '#fff');

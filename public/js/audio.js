@@ -15,6 +15,11 @@ function unlock() {
   const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0);
 }
 
+// a hidden page stays silent
+export function setHidden(hidden) {
+  if (ctx) (hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+}
+
 export function initAudio() {
   if (ctx) { if (ctx.state !== 'running') unlock(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
